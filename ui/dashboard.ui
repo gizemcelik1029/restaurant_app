@@ -1,0 +1,569 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ui version="4.0">
+  <class>DashboardWindow</class>
+  <widget class="QMainWindow" name="DashboardWindow">
+    <property name="geometry">
+      <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1200</width>
+        <height>750</height>
+      </rect>
+    </property>
+    <property name="minimumSize">
+      <size>
+        <width>1000</width>
+        <height>620</height>
+      </size>
+    </property>
+    <property name="windowTitle">
+      <string>Kütahya Sofrası - Yönetim Paneli</string>
+    </property>
+    <property name="styleSheet">
+      <string>QMainWindow, #centralwidget {background:#F3F6FA;}
+QWidget {font-family:"Segoe UI","DejaVu Sans";font-size:15px;color:#17365D;}
+#frmSidebar {background:#17365D;}
+#lblBrand {color:white;font-size:18px;font-weight:bold;padding:18px 0 32px 8px;}
+QPushButton {text-align:left;border:0;border-radius:7px;padding:14px;color:#E8F3FA;}
+QPushButton:hover {background:#254D74;}
+QPushButton:checked {background:#107A80;color:white;font-weight:bold;}
+#btnLogout {border:1px solid #52708C;}
+#lblWelcome {font-size:27px;font-weight:bold;}
+#lblDate, #lblHint {color:#516982;}
+QFrame[objectName^="card"], #frmOrders {background:white;border:1px solid #DFE7EF;border-radius:12px;}
+QLabel[objectName^="value"] {color:#08777A;font-size:27px;font-weight:bold;}
+QLabel[objectName^="title"] {font-size:19px;font-weight:bold;}
+QTableWidget {background:white; border:none;selection-background-color:#DAF1F0;selection-color:#17365D;}
+QHeaderView::section {background:#EFF4F8;color:#274664;border:none;padding:10px;font-weight:bold;}
+</string>
+    </property>
+    <widget class="QWidget" name="centralwidget">
+      <layout class="QHBoxLayout" name="mainLayout">
+        <property name="leftMargin">
+          <number>0</number>
+        </property>
+        <property name="rightMargin">
+          <number>0</number>
+        </property>
+        <property name="topMargin">
+          <number>0</number>
+        </property>
+        <property name="bottomMargin">
+          <number>0</number>
+        </property>
+        <property name="spacing">
+          <number>0</number>
+        </property>
+        <item>
+          <widget class="QFrame" name="frmSidebar">
+            <property name="minimumSize">
+              <size>
+                <width>224</width>
+                <height>0</height>
+              </size>
+            </property>
+            <property name="maximumSize">
+              <size>
+                <width>224</width>
+                <height>16777215</height>
+              </size>
+            </property>
+            <layout class="QVBoxLayout" name="sidebarLayout">
+              <property name="leftMargin">
+                <number>16</number>
+              </property>
+              <property name="rightMargin">
+                <number>16</number>
+              </property>
+              <property name="topMargin">
+                <number>16</number>
+              </property>
+              <property name="bottomMargin">
+                <number>16</number>
+              </property>
+              <property name="spacing">
+                <number>9</number>
+              </property>
+              <item>
+                <widget class="QLabel" name="lblBrand">
+                  <property name="text">
+                    <string>Kütahya Sofrası</string>
+                  </property>
+                </widget>
+              </item>
+              <item>
+                <widget class="QPushButton" name="btnHome">
+                  <property name="text">
+                    <string>Ana Panel</string>
+                  </property>
+                  <property name="checkable">
+                    <bool>true</bool>
+                  </property>
+                  <property name="checked">
+                    <bool>true</bool>
+                  </property>
+                </widget>
+              </item>
+              <item>
+                <widget class="QPushButton" name="btnTables">
+                  <property name="text">
+                    <string>Masalar</string>
+                  </property>
+                  <property name="checkable">
+                    <bool>true</bool>
+                  </property>
+                </widget>
+              </item>
+              <item>
+                <widget class="QPushButton" name="btnMenu">
+                  <property name="text">
+                    <string>Menü Yönetimi</string>
+                  </property>
+                  <property name="checkable">
+                    <bool>true</bool>
+                  </property>
+                </widget>
+              </item>
+              <item>
+                <widget class="QPushButton" name="btnReports">
+                  <property name="text">
+                    <string>Raporlar</string>
+                  </property>
+                  <property name="checkable">
+                    <bool>true</bool>
+                  </property>
+                </widget>
+              </item>
+              <item>
+                <spacer name="sidebarSpacer">
+                  <property name="orientation">
+                    <enum>Qt::Vertical</enum>
+                  </property>
+                  <property name="sizeHint">
+                    <size>
+                      <width>10</width>
+                      <height>20</height>
+                    </size>
+                  </property>
+                </spacer>
+              </item>
+              <item>
+                <widget class="QPushButton" name="btnLogout">
+                  <property name="text">
+                    <string>Çıkış Yap</string>
+                  </property>
+                </widget>
+              </item>
+            </layout>
+          </widget>
+        </item>
+        <item>
+          <widget class="QStackedWidget" name="stackedWidget">
+            <property name="currentIndex">
+              <number>0</number>
+            </property>
+            <widget class="QWidget" name="pageHome">
+              <layout class="QVBoxLayout" name="homeLayout">
+                <property name="leftMargin">
+                  <number>28</number>
+                </property>
+                <property name="rightMargin">
+                  <number>28</number>
+                </property>
+                <property name="topMargin">
+                  <number>28</number>
+                </property>
+                <property name="bottomMargin">
+                  <number>28</number>
+                </property>
+                <property name="spacing">
+                  <number>16</number>
+                </property>
+                <item>
+                  <widget class="QLabel" name="lblWelcome">
+                    <property name="text">
+                      <string>Hoş geldiniz</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QLabel" name="lblDate">
+                    <property name="text">
+                      <string>Bugün</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QWidget" name="metrics">
+                    <layout class="QHBoxLayout" name="cardsLayout" stretch="1,1,1,1">
+                      <property name="leftMargin">
+                        <number>0</number>
+                      </property>
+                      <property name="rightMargin">
+                        <number>0</number>
+                      </property>
+                      <property name="topMargin">
+                        <number>0</number>
+                      </property>
+                      <property name="bottomMargin">
+                        <number>0</number>
+                      </property>
+                      <property name="spacing">
+                        <number>12</number>
+                      </property>
+                      <item>
+                        <widget class="QFrame" name="cardRevenue">
+                          <layout class="QVBoxLayout" name="layoutRevenue">
+                            <property name="leftMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="rightMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="topMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="bottomMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="spacing">
+                              <number>10</number>
+                            </property>
+                            <item>
+                              <widget class="QLabel" name="captionRevenue">
+                                <property name="text">
+                                  <string>Günlük ciro</string>
+                                </property>
+                              </widget>
+                            </item>
+                            <item>
+                              <widget class="QLabel" name="valueRevenue">
+                                <property name="text">
+                                  <string>—</string>
+                                </property>
+                              </widget>
+                            </item>
+                          </layout>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QFrame" name="cardBusy">
+                          <layout class="QVBoxLayout" name="layoutBusy">
+                            <property name="leftMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="rightMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="topMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="bottomMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="spacing">
+                              <number>10</number>
+                            </property>
+                            <item>
+                              <widget class="QLabel" name="captionBusy">
+                                <property name="text">
+                                  <string>Dolu masa</string>
+                                </property>
+                              </widget>
+                            </item>
+                            <item>
+                              <widget class="QLabel" name="valueBusy">
+                                <property name="text">
+                                  <string>—</string>
+                                </property>
+                              </widget>
+                            </item>
+                          </layout>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QFrame" name="cardFree">
+                          <layout class="QVBoxLayout" name="layoutFree">
+                            <property name="leftMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="rightMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="topMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="bottomMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="spacing">
+                              <number>10</number>
+                            </property>
+                            <item>
+                              <widget class="QLabel" name="captionFree">
+                                <property name="text">
+                                  <string>Boş masa</string>
+                                </property>
+                              </widget>
+                            </item>
+                            <item>
+                              <widget class="QLabel" name="valueFree">
+                                <property name="text">
+                                  <string>—</string>
+                                </property>
+                              </widget>
+                            </item>
+                          </layout>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QFrame" name="cardOrders">
+                          <layout class="QVBoxLayout" name="layoutOrders">
+                            <property name="leftMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="rightMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="topMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="bottomMargin">
+                              <number>16</number>
+                            </property>
+                            <property name="spacing">
+                              <number>10</number>
+                            </property>
+                            <item>
+                              <widget class="QLabel" name="captionOrders">
+                                <property name="text">
+                                  <string>Aktif sipariş</string>
+                                </property>
+                              </widget>
+                            </item>
+                            <item>
+                              <widget class="QLabel" name="valueOrders">
+                                <property name="text">
+                                  <string>—</string>
+                                </property>
+                              </widget>
+                            </item>
+                          </layout>
+                        </widget>
+                      </item>
+                    </layout>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QFrame" name="frmOrders">
+                    <layout class="QVBoxLayout" name="ordersLayout">
+                      <property name="leftMargin">
+                        <number>18</number>
+                      </property>
+                      <property name="rightMargin">
+                        <number>18</number>
+                      </property>
+                      <property name="topMargin">
+                        <number>18</number>
+                      </property>
+                      <property name="bottomMargin">
+                        <number>18</number>
+                      </property>
+                      <property name="spacing">
+                        <number>14</number>
+                      </property>
+                      <item>
+                        <widget class="QLabel" name="titleOrders">
+                          <property name="text">
+                            <string>Aktif siparişler</string>
+                          </property>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QTableWidget" name="tblOrders">
+                          <property name="showGrid">
+                            <bool>false</bool>
+                          </property>
+                          <property name="editTriggers">
+                            <set>QAbstractItemView::NoEditTriggers</set>
+                          </property>
+                          <column>
+                            <property name="text">
+                              <string>Masa</string>
+                            </property>
+                          </column>
+                          <column>
+                            <property name="text">
+                              <string>Açılış saati</string>
+                            </property>
+                          </column>
+                          <column>
+                            <property name="text">
+                              <string>Ürün adedi</string>
+                            </property>
+                          </column>
+                          <column>
+                            <property name="text">
+                              <string>Tutar</string>
+                            </property>
+                          </column>
+                        </widget>
+                      </item>
+                      <item>
+                        <widget class="QLabel" name="lblHint">
+                          <property name="text">
+                            <string>Masa ve sipariş verileri henüz bağlanmadı.</string>
+                          </property>
+                        </widget>
+                      </item>
+                    </layout>
+                  </widget>
+                </item>
+              </layout>
+            </widget>
+            <widget class="QWidget" name="pageTables">
+              <layout class="QVBoxLayout" name="tablesLayout">
+                <property name="leftMargin">
+                  <number>28</number>
+                </property>
+                <property name="rightMargin">
+                  <number>28</number>
+                </property>
+                <property name="topMargin">
+                  <number>28</number>
+                </property>
+                <property name="bottomMargin">
+                  <number>28</number>
+                </property>
+                <property name="spacing">
+                  <number>16</number>
+                </property>
+                <item>
+                  <widget class="QLabel" name="titleTables">
+                    <property name="text">
+                      <string>Masalar</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QLabel" name="infoTables">
+                    <property name="text">
+                      <string>Bu ekran geliştirme aşamasında.</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <spacer name="spaceTables">
+                    <property name="orientation">
+                      <enum>Qt::Vertical</enum>
+                    </property>
+                    <property name="sizeHint">
+                      <size>
+                        <width>10</width>
+                        <height>20</height>
+                      </size>
+                    </property>
+                  </spacer>
+                </item>
+              </layout>
+            </widget>
+            <widget class="QWidget" name="pageMenu">
+              <layout class="QVBoxLayout" name="menuLayout">
+                <property name="leftMargin">
+                  <number>28</number>
+                </property>
+                <property name="rightMargin">
+                  <number>28</number>
+                </property>
+                <property name="topMargin">
+                  <number>28</number>
+                </property>
+                <property name="bottomMargin">
+                  <number>28</number>
+                </property>
+                <property name="spacing">
+                  <number>16</number>
+                </property>
+                <item>
+                  <widget class="QLabel" name="titleMenu">
+                    <property name="text">
+                      <string>Menü Yönetimi</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QLabel" name="infoMenu">
+                    <property name="text">
+                      <string>Bu ekran geliştirme aşamasında.</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <spacer name="spaceMenu">
+                    <property name="orientation">
+                      <enum>Qt::Vertical</enum>
+                    </property>
+                    <property name="sizeHint">
+                      <size>
+                        <width>10</width>
+                        <height>20</height>
+                      </size>
+                    </property>
+                  </spacer>
+                </item>
+              </layout>
+            </widget>
+            <widget class="QWidget" name="pageReports">
+              <layout class="QVBoxLayout" name="reportsLayout">
+                <property name="leftMargin">
+                  <number>28</number>
+                </property>
+                <property name="rightMargin">
+                  <number>28</number>
+                </property>
+                <property name="topMargin">
+                  <number>28</number>
+                </property>
+                <property name="bottomMargin">
+                  <number>28</number>
+                </property>
+                <property name="spacing">
+                  <number>16</number>
+                </property>
+                <item>
+                  <widget class="QLabel" name="titleReports">
+                    <property name="text">
+                      <string>Raporlar</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <widget class="QLabel" name="infoReports">
+                    <property name="text">
+                      <string>Bu ekran geliştirme aşamasında.</string>
+                    </property>
+                  </widget>
+                </item>
+                <item>
+                  <spacer name="spaceReports">
+                    <property name="orientation">
+                      <enum>Qt::Vertical</enum>
+                    </property>
+                    <property name="sizeHint">
+                      <size>
+                        <width>10</width>
+                        <height>20</height>
+                      </size>
+                    </property>
+                  </spacer>
+                </item>
+              </layout>
+            </widget>
+          </widget>
+        </item>
+      </layout>
+    </widget>
+  </widget>
+  <resources />
+  <connections />
+</ui>
