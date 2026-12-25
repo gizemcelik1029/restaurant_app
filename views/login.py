@@ -7,6 +7,7 @@ from pymongo.errors import PyMongoError
 
 from database.connection import Database
 from database.users import UserService
+from views.dashboard import DashboardWindow
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -44,4 +45,6 @@ class LoginWindow(QMainWindow):
             self.txtPassword.setFocus()
             return
 
-        QMessageBox.information(self, "Giriş başarılı", "Kullanıcı doğrulandı.")
+        self.dashboard = DashboardWindow(self, username)
+        self.dashboard.show()
+        self.hide()
