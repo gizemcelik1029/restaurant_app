@@ -25,6 +25,61 @@
   <property name="windowTitle">
    <string>Kütahya Sofrası - Giriş</string>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QMainWindow {
+    background-color: #F8F9FA;
+}
+
+QLabel#lblTitle {
+    color: #17365D;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 34px;
+    font-weight: bold;
+}
+
+QLabel#lblSubtitle {
+    color: #64748B;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 16px;
+}
+
+QLabel#lblUsername, QLabel#lblPassword {
+    color: #17365D;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QLineEdit {
+    background-color: white;
+    color: #17365D;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding-left: 10px;
+    font-size: 14px;
+}
+
+QLineEdit:focus {
+    border: 2px solid #168C91;
+}
+
+QPushButton#btnLogin {
+    background-color: #17365D;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QPushButton#btnLogin:hover {
+    background-color: #168C91;
+}
+
+QPushButton#btnLogin:pressed {
+    background-color: #102743;
+}</string>
+  </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QLabel" name="lblImage">
     <property name="geometry">
@@ -35,8 +90,66 @@
       <height>550</height>
      </rect>
     </property>
+    <property name="styleSheet">
+     <string notr="true">QMainWindow {
+    background-color: #F8F9FA;
+}
+
+QLabel#lblTitle {
+    color: #17365D;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 34px;
+    font-weight: bold;
+}
+
+QLabel#lblSubtitle {
+    color: #64748B;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 16px;
+}
+
+QLabel#lblUsername, QLabel#lblPassword {
+    color: #17365D;
+    font-family: &quot;Segoe UI&quot;;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QLineEdit {
+    background-color: white;
+    color: #17365D;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding-left: 10px;
+    font-size: 14px;
+}
+
+QLineEdit:focus {
+    border: 2px solid #168C91;
+}
+
+QPushButton#btnLogin {
+    background-color: #17365D;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QPushButton#btnLogin:hover {
+    background-color: #168C91;
+}
+
+QPushButton#btnLogin:pressed {
+    background-color: #102743;
+}</string>
+    </property>
     <property name="text">
      <string/>
+    </property>
+    <property name="pixmap">
+     <pixmap>../assets/images/kutahya_tile.png.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>
@@ -53,7 +166,8 @@
     </property>
     <property name="font">
      <font>
-      <pointsize>26</pointsize>
+      <family>Segoe UI</family>
+      <pointsize>-1</pointsize>
       <weight>75</weight>
       <bold>true</bold>
      </font>
@@ -76,7 +190,8 @@
     </property>
     <property name="font">
      <font>
-      <pointsize>11</pointsize>
+      <family>Segoe UI</family>
+      <pointsize>-1</pointsize>
      </font>
     </property>
     <property name="text">
