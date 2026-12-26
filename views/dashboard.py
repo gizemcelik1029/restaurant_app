@@ -6,6 +6,7 @@ from PyQt5.QtWidgets import QGridLayout, QMessageBox, QPushButton, QSizePolicy
 from pymongo.errors import PyMongoError
 from database.tables import TableService
 from views.dialogs import confirm
+from views.menu import MenuPanel
 from PyQt5.uic import loadUi
 
 
@@ -37,6 +38,10 @@ class DashboardWindow(QMainWindow):
         self.btnLogout.clicked.connect(self.logout)
 
         self.setup_tables()
+        self.infoMenu.hide()
+        self.menuLayout.takeAt(self.menuLayout.count() - 1)
+        self.menu = MenuPanel(self.login_window.database.products)
+        self.menuLayout.addWidget(self.menu)
 
     def setup_tables(self):
         self.service = TableService(self.login_window.database.tables)
@@ -128,6 +133,8 @@ class DashboardWindow(QMainWindow):
     def change_page(self):
         selected = self.sender()
         self.stackedWidget.setCurrentWidget(self.pages[selected])
+        if selected == self.btnMenu:
+            self.menu.reload()
         if selected in (self.btnTables, self.btnHome):
             self.refresh_tables()
         for button in self.pages:
