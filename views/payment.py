@@ -159,6 +159,9 @@ class PaymentHistory(QWidget):
         row.addWidget(self.date)
         refresh = QPushButton("Yenile")
         row.addWidget(refresh)
+        self.charts = QPushButton("Satış grafikleri")
+        self.charts.clicked.connect(self.show_charts)
+        row.addWidget(self.charts)
         layout.addLayout(row)
         self.summary = QLabel()
         layout.addWidget(self.summary)
@@ -173,13 +176,22 @@ class PaymentHistory(QWidget):
         refresh.clicked.connect(self.reload)
         self.date.dateChanged.connect(self.reload)
 
+    def show_charts(self):
+        from views.charts import SalesCharts
+        dialog = SalesCharts(self, self.date.text(), self.receipts)
+        dialog.exec_()
+        dialog.deleteLater()
+
     def reload(self):
+        self.charts.setEnabled(False)
         self.history.setRowCount(0)
         try:
             receipts = self.service.for_day(self.date.date().toPyDate())
         except PyMongoError:
             self.summary.setText("Ödemeler yüklenemedi. Bağlantıyı kontrol edip yenileyin.")
             return
+        self.receipts = receipts
+        self.charts.setEnabled(bool(receipts))
         totals = Counter()
         for row, receipt in enumerate(receipts):
             totals[receipt["method"]] += receipt["total_kurus"]
