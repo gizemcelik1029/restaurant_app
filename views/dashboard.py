@@ -5,6 +5,7 @@ from PyQt5.QtWidgets import QHeaderView, QMainWindow
 from PyQt5.QtWidgets import QGridLayout, QMessageBox, QPushButton, QSizePolicy
 from pymongo.errors import PyMongoError
 from database.tables import TableService
+from views.dialogs import confirm
 from PyQt5.uic import loadUi
 
 
@@ -111,11 +112,7 @@ class DashboardWindow(QMainWindow):
             QMessageBox.information(self, "Açık adisyon", "Ürün bulunan masa ödeme alınmadan kapatılamaz.")
             return
         action = "açılsın mı?" if session is None else "boş adisyonu kapatılsın mı?"
-        answer = QMessageBox.question(
-            self, "Masa işlemi", f"Masa {number} {action}",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-        )
-        if answer != QMessageBox.Yes:
+        if not confirm(self, "Masa işlemi", f"Masa {number} {action}"):
             return
         try:
             if session is None:

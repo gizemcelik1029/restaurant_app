@@ -24,9 +24,9 @@
 QWidget {font-family:"Segoe UI","DejaVu Sans";font-size:15px;color:#17365D;}
 #frmSidebar {background:#17365D;}
 #lblBrand {color:white;font-size:18px;font-weight:bold;padding:18px 0 32px 8px;}
-QPushButton {text-align:left;border:0;border-radius:7px;padding:14px;color:#E8F3FA;}
-QPushButton:hover {background:#254D74;}
-QPushButton:checked {background:#107A80;color:white;font-weight:bold;}
+#frmSidebar QPushButton {text-align:left;border:0;border-radius:7px;padding:14px;color:#E8F3FA;}
+#frmSidebar QPushButton:hover {background:#254D74;}
+#frmSidebar QPushButton:checked {background:#107A80;color:white;font-weight:bold;}
 #btnLogout {border:1px solid #52708C;}
 #lblWelcome {font-size:27px;font-weight:bold;}
 #lblDate, #lblHint {color:#516982;}
