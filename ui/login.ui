@@ -149,7 +149,7 @@ QPushButton#btnLogin:pressed {
      <string/>
     </property>
     <property name="pixmap">
-     <pixmap>../assets/images/kutahya_tile.png.png</pixmap>
+     <pixmap>../assets/images/kutahya_tile.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>
