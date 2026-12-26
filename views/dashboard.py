@@ -1,3 +1,4 @@
+from datetime import timezone
 from pathlib import Path
 
 from PyQt5.QtCore import QDate, QLocale, Qt
@@ -7,6 +8,9 @@ from pymongo.errors import PyMongoError
 from database.tables import TableService
 from views.dialogs import confirm
 from views.menu import MenuPanel
+from views.order import OrderDialog
+from database.orders import total_kurus, money
+from PyQt5.QtWidgets import QTableWidgetItem
 from PyQt5.uic import loadUi
 
 
@@ -65,7 +69,7 @@ class DashboardWindow(QMainWindow):
         refresh.setStyleSheet("background: #17365D; color: white; text-align: center;")
         refresh.clicked.connect(self.refresh_tables)
         self.tablesLayout.addWidget(refresh)
-        self.lblHint.setText("Sipariş listesi, ürün ekleme aşamasında bağlanacak.")
+        self.tblOrders.itemDoubleClicked.connect(lambda item: self.select_table(item.data(Qt.UserRole)))
         self.refresh_tables()
 
     def refresh_tables(self):
@@ -79,6 +83,9 @@ class DashboardWindow(QMainWindow):
 
         if len(data) != len(self.table_buttons):
             self.tables_ready = False
+            self.tblOrders.setRowCount(0)
+            self.lblHint.setText("Siparişler yüklenemedi.")
+            self.valueOrders.setText("—")
             self.valueBusy.setText("—")
             self.valueFree.setText("—")
             self.infoTables.setText("Masalar yüklenemedi. MongoDB bağlantısını kontrol edip yenileyin.")
@@ -88,6 +95,7 @@ class DashboardWindow(QMainWindow):
                 button.setStyleSheet("background: #E1E7ED; color: #344C61; text-align: center;")
             return
 
+        self.show_orders(data)
         self.table_data = {table["_id"]: table for table in data}
         busy = 0
         for number, table in self.table_data.items():
@@ -97,6 +105,8 @@ class DashboardWindow(QMainWindow):
                 status, bg, ink = "Dolu", "#FCE9E6", "#9E342C"
             else:
                 status, bg, ink = "Boş", "#E1F5EF", "#096753"
+            if table["items"]:
+                status += "\n" + money(total_kurus(table["items"]))
             button = self.table_buttons[number]
             button.setEnabled(True)
             button.setText(f"Masa {number}\n{status}")
@@ -110,25 +120,45 @@ class DashboardWindow(QMainWindow):
         self.valueFree.setText(str(free))
         self.infoTables.setText(f"{free} boş   •   {busy} dolu     |     İşlem yapmak için bir masa seçin.")
 
+    def show_orders(self, data):
+        orders = [table for table in data if table["items"]]
+        self.valueOrders.setText(str(len(orders)))
+        self.tblOrders.setRowCount(len(orders))
+        for row, table in enumerate(orders):
+            items = table["items"]
+            opened = table["opened_at"]
+            if opened.tzinfo is None:
+                opened = opened.replace(tzinfo=timezone.utc)
+            time = opened.astimezone().strftime("%H:%M")
+            count = sum(item["quantity"] for item in items)
+            values = [f"Masa {table['_id']}", time, str(count), money(total_kurus(items))]
+            for col, value in enumerate(values):
+                cell = QTableWidgetItem(value)
+                cell.setData(Qt.UserRole, table["_id"])
+                self.tblOrders.setItem(row, col, cell)
+        self.lblHint.setText("Adisyonu açmak için satıra çift tıklayın." if orders else "Aktif sipariş yok.")
+
     def select_table(self, number):
-        table = self.table_data[number]
-        session = table["session_id"]
-        if table["items"]:
-            QMessageBox.information(self, "Açık adisyon", "Ürün bulunan masa ödeme alınmadan kapatılamaz.")
-            return
-        action = "açılsın mı?" if session is None else "boş adisyonu kapatılsın mı?"
-        if not confirm(self, "Masa işlemi", f"Masa {number} {action}"):
-            return
         try:
-            if session is None:
-                updated = self.service.open_table(number)
-            else:
-                updated = self.service.close_empty_table(number, session)
-            if not updated:
-                QMessageBox.information(self, "Masa değişti", "Masanın güncel durumunu kontrol edin.")
+            table = self.service.tables.find_one({"_id": number})
+            if not table:
+                QMessageBox.warning(self, "Masa", "Masa bulunamadı. Masaları yenileyin.")
+                return
+            if table["session_id"] is None:
+                if not confirm(self, "Masa işlemi", f"Masa {number} açılsın mı?"):
+                    return
+                if not self.service.open_table(number):
+                    QMessageBox.information(self, "Masa değişti", "Masanın güncel durumunu kontrol edin.")
+                    return
+                table = self.service.tables.find_one({"_id": number})
+            if table and table["session_id"] is not None:
+                dialog = OrderDialog(self, table)
+                dialog.exec_()
+                dialog.deleteLater()
         except PyMongoError:
-            QMessageBox.warning(self, "Bağlantı hatası", "İşlem doğrulanamadı. Masa durumunu yenileyin.")
-        self.refresh_tables()
+            QMessageBox.warning(self, "Bağlantı hatası", "Masa ve menü verilerini kontrol edin.")
+        finally:
+            self.refresh_tables()
 
     def change_page(self):
         selected = self.sender()
