@@ -1,3 +1,4 @@
+from views.payment import PaymentDialog
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -87,7 +88,11 @@ class OrderDialog(QDialog):
         row = QHBoxLayout()
         self.close_table = QPushButton("Boş masayı kapat")
         back = QPushButton("Masalara dön")
+        self.pay = QPushButton("Ödeme al")
+        self.pay.setStyleSheet("QPushButton:enabled {background:#08777A; color:white;}")
+        self.pay.clicked.connect(self.open_payment)
         row.addWidget(self.close_table)
+        row.addWidget(self.pay)
         row.addWidget(back)
         right.addLayout(row)
         for button in self.findChildren(QPushButton):
@@ -122,6 +127,8 @@ class OrderDialog(QDialog):
                 self.bill.setItem(row, col, QTableWidgetItem(value))
         self.total.setText("Toplam   " + money(total_kurus(items)))
         self.close_table.setEnabled(not items)
+        self.close_table.setVisible(not items)
+        self.pay.setVisible(bool(items))
         self.update_controls()
 
     def update_controls(self):
@@ -156,6 +163,13 @@ class OrderDialog(QDialog):
         except PyMongoError:
             QMessageBox.warning(self, "Bağlantı hatası", "Kaydı kontrol etmek için masayı tekrar açın.")
             self.reject()
+
+    def open_payment(self):
+        dashboard = self.parent()
+        dialog = PaymentDialog(self, dashboard.payments, dashboard.username)
+        if dialog.exec_() == QDialog.Accepted:
+            self.accept()
+        dialog.deleteLater()
 
     def close_empty(self):
         if confirm(self, "Masa işlemi", f"Masa {self.table['_id']} kapatılsın mı?"):

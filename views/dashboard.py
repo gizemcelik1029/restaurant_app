@@ -1,4 +1,6 @@
-from datetime import timezone
+from datetime import datetime, timezone
+from database.payments import PaymentService, TURKEY
+from views.payment import PaymentHistory
 from pathlib import Path
 
 from PyQt5.QtCore import QDate, QLocale, Qt
@@ -26,8 +28,6 @@ class DashboardWindow(QMainWindow):
 
         self.lblWelcome.setTextFormat(Qt.PlainText)
         self.lblWelcome.setText(f"Hoş geldiniz, {username}")
-        locale = QLocale(QLocale.Turkish, QLocale.Turkey)
-        self.lblDate.setText(locale.toString(QDate.currentDate(), "d MMMM yyyy, dddd"))
         self.tblOrders.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
 
         # Her düğmeyi Designer'daki ilgili sayfayla eşleştir.
@@ -41,6 +41,12 @@ class DashboardWindow(QMainWindow):
             button.clicked.connect(self.change_page)
         self.btnLogout.clicked.connect(self.logout)
 
+        self.username = username
+        self.payments = PaymentService(login_window.database)
+        self.infoReports.hide()
+        self.reportsLayout.takeAt(self.reportsLayout.count() - 1)
+        self.history = PaymentHistory(self.payments)
+        self.reportsLayout.addWidget(self.history)
         self.setup_tables()
         self.infoMenu.hide()
         self.menuLayout.takeAt(self.menuLayout.count() - 1)
@@ -72,7 +78,21 @@ class DashboardWindow(QMainWindow):
         self.tblOrders.itemDoubleClicked.connect(lambda item: self.select_table(item.data(Qt.UserRole)))
         self.refresh_tables()
 
+    def refresh_revenue(self):
+        today = datetime.now(TURKEY).date()
+        self.lblDate.setText(QLocale(QLocale.Turkish).toString(QDate(today), "d MMMM yyyy, dddd"))
+        try:
+            receipts = self.payments.for_day(today)
+            revenue = sum(receipt["total_kurus"] for receipt in receipts)
+            amount = money(revenue)
+            self.valueRevenue.setText(amount)
+            size = 27 if len(amount) <= 10 else 19 if len(amount) <= 14 else 15
+            self.valueRevenue.setStyleSheet(f"font-size: {size}px;")
+        except PyMongoError:
+            self.valueRevenue.setText("—")
+
     def refresh_tables(self):
+        self.refresh_revenue()
         try:
             if not self.tables_ready:
                 self.service.initialize()
@@ -163,6 +183,8 @@ class DashboardWindow(QMainWindow):
     def change_page(self):
         selected = self.sender()
         self.stackedWidget.setCurrentWidget(self.pages[selected])
+        if selected == self.btnReports:
+            self.history.reload()
         if selected == self.btnMenu:
             self.menu.reload()
         if selected in (self.btnTables, self.btnHome):
