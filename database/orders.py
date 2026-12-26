@@ -1,0 +1,61 @@
+from copy import deepcopy
+
+
+def total_kurus(items):
+    return sum(item["price_kurus"] * item["quantity"] for item in items)
+
+
+def money(amount):
+    lira, kurus = divmod(amount, 100)
+    formatted = f"{lira:,}".replace(",", ".")
+    return f"{formatted},{kurus:02d} TL"
+
+
+class OrderService:
+    def __init__(self, tables, products):
+        self.tables = tables
+        self.products = products
+
+    def add(self, table, product, quantity):
+        if quantity < 1:
+            raise ValueError("Adet en az 1 olmalı.")
+        current = self.products.find_one({"_id": product["_id"]})
+        if current != product:
+            raise ValueError("Menü değişti. Adisyonu yeniden açın.")
+
+        # Menüde fiyat değişirse önceki siparişin fiyatı korunur.
+        items = deepcopy(table["items"])
+        for item in items:
+            if (item["product_id"] == product["_id"]
+                    and item["price_kurus"] == product["price_kurus"]
+                    and item["name"] == product["name"]):
+                item["quantity"] += quantity
+                break
+        else:
+            items.append({
+                "product_id": product["_id"], "name": product["name"],
+                "price_kurus": product["price_kurus"], "quantity": quantity,
+            })
+        self.save(table, items)
+
+    def set_quantity(self, table, row, quantity):
+        if quantity < 0 or not 0 <= row < len(table["items"]):
+            raise ValueError("Geçerli bir ürün ve adet seçin.")
+        items = deepcopy(table["items"])
+        if quantity == 0:
+            items.pop(row)
+        else:
+            items[row]["quantity"] = quantity
+        self.save(table, items)
+
+    def save(self, table, items):
+        if table["session_id"] is None:
+            raise ValueError("Masa kapalı.")
+        # İki personelin birbirinin değişikliklerini ezmesini engelle.
+        result = self.tables.update_one(
+            {"_id": table["_id"], "session_id": table["session_id"], "items": table["items"]},
+            {"$set": {"items": items}},
+        )
+        if not result.matched_count:
+            raise ValueError("Adisyon değişti. Masayı yeniden açıp kontrol edin.")
+        table["items"] = items
