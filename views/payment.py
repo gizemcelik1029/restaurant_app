@@ -36,12 +36,41 @@ class PaymentDialog(QDialog):
         self.table = parent.table
         self.total = total_kurus(self.table["items"])
         self.setWindowTitle(f"Masa {self.table['_id']} • Ödeme")
-        self.setMinimumWidth(410)
+        self.setMinimumWidth(445)
         self.setStyleSheet(STYLE)
         form = QFormLayout(self)
         form.setContentsMargins(24, 24, 24, 24)
         form.setSpacing(16)
-        form.addRow("Toplam", QLabel(money(self.total), objectName="amount"))
+        self.full_amount = self.total
+        self.mode = QComboBox()
+        self.mode.addItems(["Tüm adisyon", "Ürün seçerek öde"])
+        form.addRow("Ödeme kapsamı", self.mode)
+        self.lines = QTableWidget(len(self.table["items"]), 4)
+        self.lines.setHorizontalHeaderLabels(["Ürün", "Birim fiyat", "Masada", "Ödenecek adet"])
+        self.lines.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.lines.setColumnWidth(1, 120)
+        self.lines.setColumnWidth(2, 95)
+        self.lines.setColumnWidth(3, 160)
+        self.lines.setMinimumWidth(655)
+        self.lines.verticalHeader().hide()
+        self.lines.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.lines.setFixedHeight(min(260, 45 + 46 * len(self.table["items"])))
+        self.spins = []
+        for row, item in enumerate(self.table["items"]):
+            self.lines.setRowHeight(row, 46)
+            for col, value in enumerate([item["name"], money(item["price_kurus"]), str(item["quantity"])]):
+                self.lines.setItem(row, col, QTableWidgetItem(value))
+            spin = QSpinBox()
+            spin.setRange(0, item["quantity"])
+            self.lines.setCellWidget(row, 3, spin)
+            self.spins.append(spin)
+            spin.valueChanged.connect(self.update_amount)
+        self.lines.hide()
+        form.addRow(self.lines)
+        self.amount = QLabel(money(self.total), objectName="amount")
+        self.balance = QLabel()
+        form.addRow("Tahsil edilecek", self.amount)
+        form.addRow("Ödeme sonrası", self.balance)
         self.method = QComboBox()
         self.method.addItems(METHODS)
         self.people = QSpinBox()
@@ -51,14 +80,43 @@ class PaymentDialog(QDialog):
         form.addRow("Kişi sayısı", self.people)
         form.addRow("Kişi başı", self.shares)
         self.people.valueChanged.connect(self.update_shares)
-        self.update_shares()
         cancel = QPushButton("Vazgeç")
         self.pay = QPushButton("Ödemeyi kaydet", objectName="collect")
         cancel.clicked.connect(self.reject)
         self.pay.clicked.connect(self.collect)
         form.addRow(cancel, self.pay)
+        self.mode.currentIndexChanged.connect(self.switch_mode)
+        self.update_amount()
+
+    def switch_mode(self, index):
+        self.setMinimumWidth(735 if index else 445)
+        self.lines.setVisible(index == 1)
+        self.people.setValue(1)
+        self.update_amount()
+        self.layout().activate()
+        self.adjustSize()
+
+    def quantities(self):
+        if self.mode.currentIndex() == 0:
+            return None
+        return [spin.value() for spin in self.spins]
+
+    def update_amount(self):
+        counts = self.quantities()
+        self.total = self.full_amount if counts is None else sum(
+            item["price_kurus"] * n for item, n in zip(self.table["items"], counts)
+        )
+        self.amount.setText(money(self.total))
+        left = self.full_amount - self.total
+        self.balance.setText(f"Masada kalan {money(left)}" if left else "Masa kapanacak")
+        self.people.setMaximum(max(1, min(999, self.total)))
+        self.pay.setEnabled(self.total > 0)
+        self.update_shares()
 
     def update_shares(self):
+        if not self.total:
+            self.shares.setText("Ödenecek adedi seçin.")
+            return
         shares = split_bill(self.total, self.people.value())
         self.shares.setText("\n".join(
             f"{count} kişi × {money(amount)}" for amount, count in Counter(shares).items()
@@ -67,11 +125,11 @@ class PaymentDialog(QDialog):
     def collect(self):
         method = self.method.currentText()
         text = (f"Masa {self.table['_id']} • {method}\n"
-                f"{money(self.total)} tahsil edildi mi?\nOnayladığınızda masa kapanacak.")
+                f"{money(self.total)} tahsil edildi mi?\n{self.balance.text()}")
         if not confirm(self, "Tahsilat onayı", text):
             return
         try:
-            self.service.collect(self.table, method, self.people.value(), self.username)
+            self.service.collect(self.table, method, self.people.value(), self.username, self.quantities())
         except ValueError as error:
             QMessageBox.warning(self, "Adisyon", str(error))
         except PyMongoError:
