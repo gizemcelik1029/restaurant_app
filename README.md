@@ -8,6 +8,8 @@ Görsel Programlama dersi için geliştirdiğim bu masaüstü uygulamasında, K�
 
 [Ekran görüntüleri](#ekran-görüntüleri) · [Kurulum](#kurulum) · [Örnek sipariş](#örnek-sipariş) · [Veritabanı](#veritabanı)
 
+[Türkçe proje raporunu aç (PDF)](docs/Kutahya_Sofrasi_Rapor.pdf)
+
 ## Kullanıcılar ve yetkiler
 
 | İşlem | Garson | Yönetici |
@@ -99,15 +101,15 @@ Ciro yalnızca kaydedilen tahsilatlardan hesaplanır. Kalan ürünler ödendiği
 
 Görüntüler uygulamanın örnek verilerle çalışan sürümünden alınmıştır. Ana paneldeki ciro, örnek siparişin yanı sıra aynı güne ait diğer tahsilatları da içerir.
 
-<details>
-<summary>Personel girişi</summary>
+### Personel girişi
 
 ![Kütahya çini motifli, tek şifre alanlı giriş ekranı](docs/screenshots/giris.png)
 
-</details>
+### Menü yönetimi
 
-<details>
-<summary>Masalar ve siparişler</summary>
+![Menüde yöresel ürünler ve satış fiyatları](docs/screenshots/menu.png)
+
+### Masalar ve siparişler
 
 Masa kartlarında sorumlu personel, geçen süre ve kalan tutar görünür.
 
@@ -115,20 +117,21 @@ Masa kartlarında sorumlu personel, geçen süre ve kalan tutar görünür.
 
 Aynı ürün farklı notlarla ayrı satırlarda tutulabilir. Adet azaltırken veya bir satırı iptal ederken iptal nedeni seçilir. Yönetici bu işlemleri **İşlem Geçmişi** ekranından inceleyebilir.
 
+![Ürün seçerek kısmi ödeme ve indirim](docs/screenshots/odeme.png)
+
 ![Kısmi ödeme sonrasında masada kalan bir Cimcik ve bir Ayran](docs/screenshots/adisyon.png)
 
-</details>
+### İşlem geçmişi
 
-<details>
-<summary>Ödeme geçmişi ve satış grafikleri</summary>
+![İptal edilen ürün ve iptal nedeni](docs/screenshots/iptal.png)
+
+### Ödeme geçmişi ve satış grafikleri
 
 Başlangıç ve bitiş günleri rapora dahildir. **Excel’e aktar** seçeneği, günlük özeti ve ödeme ayrıntılarını iki ayrı sayfaya yazar.
 
 ![Ödeme geçmişi ve tarih filtresi](docs/screenshots/raporlar.png)
 
 ![Nakit ve kart tahsilatlarının dağılımı ile en çok satılan ürünler](docs/screenshots/grafikler.png)
-
-</details>
 
 ## Veritabanı
 
