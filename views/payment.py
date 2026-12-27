@@ -9,8 +9,8 @@ from PyQt5.QtWidgets import (
 )
 from pymongo.errors import PyMongoError
 
-from database.orders import money, total_kurus
-from database.payments import METHODS, TURKEY, split_bill
+from database.orders import item_label, money, total_kurus
+from database.payments import METHODS, TURKEY, discount_kurus, split_bill
 from views.dialogs import confirm
 
 
@@ -40,7 +40,7 @@ class PaymentDialog(QDialog):
         self.setStyleSheet(STYLE)
         form = QFormLayout(self)
         form.setContentsMargins(24, 24, 24, 24)
-        form.setSpacing(16)
+        form.setSpacing(10)
         self.full_amount = self.total
         self.mode = QComboBox()
         self.mode.addItems(["Tüm adisyon", "Ürün seçerek öde"])
@@ -54,12 +54,14 @@ class PaymentDialog(QDialog):
         self.lines.setMinimumWidth(655)
         self.lines.verticalHeader().hide()
         self.lines.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.lines.setFixedHeight(min(260, 45 + 46 * len(self.table["items"])))
+        self.lines.setFixedHeight(min(205, 62 + 54 * len(self.table["items"])))
         self.spins = []
         for row, item in enumerate(self.table["items"]):
-            self.lines.setRowHeight(row, 46)
-            for col, value in enumerate([item["name"], money(item["price_kurus"]), str(item["quantity"])]):
-                self.lines.setItem(row, col, QTableWidgetItem(value))
+            self.lines.setRowHeight(row, 54)
+            for col, value in enumerate([item_label(item), money(item["price_kurus"]), str(item["quantity"])]):
+                cell = QTableWidgetItem(value)
+                cell.setToolTip(value)
+                self.lines.setItem(row, col, cell)
             spin = QSpinBox()
             spin.setRange(0, item["quantity"])
             self.lines.setCellWidget(row, 3, spin)
@@ -67,6 +69,16 @@ class PaymentDialog(QDialog):
             spin.valueChanged.connect(self.update_amount)
         self.lines.hide()
         form.addRow(self.lines)
+        self.percent = QSpinBox(self)
+        self.percent.setRange(0, 99)
+        self.percent.setPrefix("% ")
+        self.discount_info = QLabel()
+        if parent.parent().admin:
+            form.addRow("İndirim oranı", self.percent)
+            form.addRow("Ara toplam", self.discount_info)
+            self.percent.valueChanged.connect(self.update_amount)
+        else:
+            self.percent.hide()
         self.amount = QLabel(money(self.total), objectName="amount")
         self.balance = QLabel()
         form.addRow("Tahsil edilecek", self.amount)
@@ -103,11 +115,15 @@ class PaymentDialog(QDialog):
 
     def update_amount(self):
         counts = self.quantities()
-        self.total = self.full_amount if counts is None else sum(
+        gross = self.full_amount if counts is None else sum(
             item["price_kurus"] * n for item, n in zip(self.table["items"], counts)
         )
+        discount = discount_kurus(gross, self.percent.value())
+        self.total = gross - discount
+        self.discount_info.setText(f"{money(gross)}  •  İndirim {money(discount)}")
         self.amount.setText(money(self.total))
-        left = self.full_amount - self.total
+        # Ödenmeyen ürünlerin fiyatı indirimden etkilenmez.
+        left = self.full_amount - gross
         self.balance.setText(f"Masada kalan {money(left)}" if left else "Masa kapanacak")
         self.people.setMaximum(max(1, min(999, self.total)))
         self.pay.setEnabled(self.total > 0)
@@ -126,10 +142,13 @@ class PaymentDialog(QDialog):
         method = self.method.currentText()
         text = (f"Masa {self.table['_id']} • {method}\n"
                 f"{money(self.total)} tahsil edildi mi?\n{self.balance.text()}")
+        if self.percent.value():
+            text = f"%{self.percent.value()} indirim • {self.discount_info.text()}\n" + text
         if not confirm(self, "Tahsilat onayı", text):
             return
         try:
-            self.service.collect(self.table, method, self.people.value(), self.username, self.quantities())
+            self.service.collect(self.table, method, self.people.value(), self.username,
+                                 self.quantities(), self.percent.value())
         except (PermissionError, ValueError) as error:
             QMessageBox.warning(self, "Adisyon", str(error))
         except (PermissionError, PyMongoError):
@@ -193,6 +212,7 @@ class PaymentHistory(QWidget):
         self.receipts = receipts
         self.charts.setEnabled(bool(receipts))
         totals = Counter()
+        discounts = sum(r.get("discount_kurus", 0) for r in receipts)
         for row, receipt in enumerate(receipts):
             totals[receipt["method"]] += receipt["total_kurus"]
             paid_at = receipt["paid_at"]
@@ -207,4 +227,4 @@ class PaymentHistory(QWidget):
                 item.setTextAlignment(Qt.AlignCenter)
                 self.history.setItem(row, col, item)
         self.summary.setText(f"{len(receipts)} ödeme     •     Nakit {money(totals['Nakit'])}"
-                             f"     •     Kart {money(totals['Kart'])}     •     Ciro {money(sum(totals.values()))}")
+                             f"     •     Kart {money(totals['Kart'])}     •     İndirim {money(discounts)}     •     Ciro {money(sum(totals.values()))}")

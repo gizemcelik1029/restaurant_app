@@ -7,6 +7,13 @@ TURKEY = timezone(timedelta(hours=3))
 METHODS = ("Nakit", "Kart")
 
 
+def discount_kurus(gross, percent):
+    if type(percent) is not int or not 0 <= percent <= 99:
+        raise ValueError("İndirim oranı 0 ile 99 arasında olmalı.")
+    # En yakın kuruşa yuvarla. Ücretsiz tahsilat oluşturma.
+    return min(max(0, gross - 1), (gross * percent + 50) // 100)
+
+
 def split_bill(total, people):
     if total < 1 or not 1 <= people <= total:
         raise ValueError("Kişi başına en az bir kuruş düşmeli.")
@@ -38,19 +45,24 @@ class PaymentService:
         self.tables = database.tables
         self.payments = database.payments
 
-    def collect(self, table, method, people, username, quantities=None):
-        self.check_access()
+    def collect(self, table, method, people, username, quantities=None, percent=0):
+        self.check_access(admin=bool(percent))
         if method not in METHODS:
             raise ValueError("Ödeme yöntemini seçin.")
         if not table["session_id"] or not table["items"]:
             raise ValueError("Boş adisyon için ödeme alınamaz.")
         paid, remaining = divide_items(table["items"], quantities)
-        total = total_kurus(paid)
+        gross = total_kurus(paid)
+        discount = discount_kurus(gross, percent)
+        total = gross - discount
         receipt = {
             "_id": ObjectId(),
             "session_id": table["session_id"],
             "table_number": table["_id"],
             "items": paid,
+            "gross_kurus": gross,
+            "discount_percent": percent,
+            "discount_kurus": discount,
             "total_kurus": total,
             "shares_kurus": split_bill(total, people),
             "method": method,
