@@ -20,7 +20,7 @@ def export_excel(path, receipts):
         discount = receipt.get("discount_kurus", 0)
         payments.append({
             "Tarih": local.date(), "Saat": local.strftime("%H:%M:%S"),
-            "Masa": receipt["table_number"], "İlk siparişi alan": receipt.get("first_waiter") or "Kayıt yok",
+            "Masa": receipt["table_number"], "Masa sorumlusu": receipt.get("first_waiter") or "Kayıt yok",
             "Ödemeyi alan": receipt["cashier"],
             "Yöntem": receipt["method"], "Kişi": len(receipt["shares_kurus"]),
             "Ara toplam": net + discount, "İndirim": discount,
@@ -44,7 +44,7 @@ def export_excel(path, receipts):
             if name == "Ödemeler":
                 sheet.auto_filter.ref = sheet.dimensions
             for index, title in enumerate(frame.columns, 1):
-                width = {"Ödeme no": 32, "Ödemeyi alan": 26, "İlk siparişi alan": 26, "Kişi": 9, "Masa": 9}
+                width = {"Ödeme no": 32, "Ödemeyi alan": 26, "Masa sorumlusu": 26, "Kişi": 9, "Masa": 9}
                 sheet.column_dimensions[get_column_letter(index)].width = width.get(title, 18)
                 for cell in sheet[get_column_letter(index)]:
                     if cell.row == 1 or (name == "Günlük özet" and cell.row == sheet.max_row):
@@ -53,7 +53,7 @@ def export_excel(path, receipts):
                         cell.font = Font(bold=True, color="FFFFFF")
                     if cell.row > 1 and title in amounts:
                         cell.number_format = '#,##0.00 "TL"'
-                    if title in ("Ödemeyi alan", "İlk siparişi alan"):
+                    if title in ("Ödemeyi alan", "Masa sorumlusu"):
                         cell.data_type = "s"
     output = QSaveFile(str(path))
     if not output.open(QIODevice.WriteOnly):

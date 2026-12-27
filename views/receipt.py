@@ -44,7 +44,7 @@ def receipt_html(receipt):
     <tr><td style="color:white;font-size:16pt"><b>Kütahya Sofrası</b></td>
     <td align="right" style="color:white;font-size:13pt">Masa {receipt['table_number']}</td></tr></table>
     <p style="color:#08777a"><b>Ödeme adisyonu</b> &nbsp; • &nbsp; {date}</p>
-    <p>İlk siparişi alan &nbsp; <b>{escape(receipt.get('first_waiter') or 'Kayıt yok')}</b><br>
+    <p>Masa sorumlusu &nbsp; <b>{escape(receipt.get('first_waiter') or 'Kayıt yok')}</b><br>
     Ödemeyi alan &nbsp; <b>{escape(receipt['cashier'])}</b> &nbsp; &nbsp;
     Ödeme yöntemi &nbsp; <b>{escape(receipt['method'])}</b></p>
     <table width="100%" cellspacing="0" cellpadding="7">
