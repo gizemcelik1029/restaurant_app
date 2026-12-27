@@ -7,7 +7,7 @@ from database.users import UserService
 
 
 def main():
-    username = input("Kullanıcı adı: ").strip()
+    username = input("İlk yönetici (mevcut kullanıcı adı): ").strip()
     password = getpass("Şifre: ")
     if password != getpass("Şifreyi tekrar girin: "):
         print("Şifreler eşleşmedi.")
@@ -16,8 +16,8 @@ def main():
     database = Database()
     try:
         service = UserService(database.users)
-        service.create_user(username, password)
-        print("Kullanıcı oluşturuldu.")
+        service.setup_admin(username, password)
+        print("Yönetici hesabı hazır.")
     except ValueError as error:
         print(error)
     except DuplicateKeyError:

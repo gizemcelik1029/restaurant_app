@@ -2,6 +2,9 @@ from datetime import datetime, timezone
 from database.payments import PaymentService, TURKEY
 from views.payment import PaymentHistory
 from pathlib import Path
+from views.staff import StaffPanel
+from PyQt5.QtCore import QTimer
+from PyQt5.QtWidgets import QApplication
 
 from PyQt5.QtCore import QDate, QLocale, Qt
 from PyQt5.QtWidgets import QHeaderView, QMainWindow
@@ -20,10 +23,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class DashboardWindow(QMainWindow):
-    def __init__(self, login_window, username):
+    def __init__(self, login_window, account):
         super().__init__()
         loadUi(str(BASE_DIR / "ui" / "dashboard.ui"), self)
         self.login_window = login_window
+        self.account = account
+        username = account["username"]
+        self.admin = account["role"] == "admin"
+        self.cardRevenue.setVisible(self.admin)
+        self.btnReports.setVisible(self.admin)
+        self.btnMenu.setText("Menü Yönetimi" if self.admin else "Menü")
         self.setAttribute(Qt.WA_DeleteOnClose)
 
         self.lblWelcome.setTextFormat(Qt.PlainText)
@@ -35,23 +44,51 @@ class DashboardWindow(QMainWindow):
             self.btnHome: self.pageHome,
             self.btnTables: self.pageTables,
             self.btnMenu: self.pageMenu,
-            self.btnReports: self.pageReports,
         }
+        if self.admin:
+            self.staff = StaffPanel(login_window.service, account)
+            self.stackedWidget.addWidget(self.staff)
+            self.btnStaff = QPushButton("Personel")
+            self.btnStaff.setCheckable(True)
+            self.sidebarLayout.insertWidget(self.sidebarLayout.indexOf(self.btnReports) + 1, self.btnStaff)
+            self.pages[self.btnReports] = self.pageReports
+            self.pages[self.btnStaff] = self.staff
         for button in self.pages:
             button.clicked.connect(self.change_page)
         self.btnLogout.clicked.connect(self.logout)
 
         self.username = username
-        self.payments = PaymentService(login_window.database)
+        self.payments = PaymentService(login_window.database, self.check_access)
         self.infoReports.hide()
         self.reportsLayout.takeAt(self.reportsLayout.count() - 1)
-        self.history = PaymentHistory(self.payments)
-        self.reportsLayout.addWidget(self.history)
+        if self.admin:
+            self.history = PaymentHistory(self.payments)
+            self.reportsLayout.addWidget(self.history)
         self.setup_tables()
         self.infoMenu.hide()
         self.menuLayout.takeAt(self.menuLayout.count() - 1)
-        self.menu = MenuPanel(self.login_window.database.products)
+        self.menu = MenuPanel(self.login_window.database.products, self.admin, self.check_access)
         self.menuLayout.addWidget(self.menu)
+
+        self.session_timer = QTimer(self)
+        self.session_timer.timeout.connect(self.check_session)
+        self.session_timer.start(15000)
+
+    def check_access(self, admin=False):
+        self.login_window.service.check(self.account, admin)
+
+    def check_session(self):
+        try:
+            self.check_access()
+        except PyMongoError:
+            return
+        except PermissionError:
+            self.session_timer.stop()
+            if QApplication.activeModalWidget() is not None:
+                QApplication.activeModalWidget().reject()
+                self.session_timer.start(250)
+                return
+            self.logout()
 
     def setup_tables(self):
         self.service = TableService(self.login_window.database.tables)
@@ -81,6 +118,8 @@ class DashboardWindow(QMainWindow):
     def refresh_revenue(self):
         today = datetime.now(TURKEY).date()
         self.lblDate.setText(QLocale(QLocale.Turkish).toString(QDate(today), "d MMMM yyyy, dddd"))
+        if not self.admin:
+            return
         try:
             receipts = self.payments.for_day(today)
             revenue = sum(receipt["total_kurus"] for receipt in receipts)
@@ -88,7 +127,7 @@ class DashboardWindow(QMainWindow):
             self.valueRevenue.setText(amount)
             size = 27 if len(amount) <= 10 else 19 if len(amount) <= 14 else 15
             self.valueRevenue.setStyleSheet(f"font-size: {size}px;")
-        except PyMongoError:
+        except (PermissionError, PyMongoError):
             self.valueRevenue.setText("—")
 
     def refresh_tables(self):
@@ -160,6 +199,7 @@ class DashboardWindow(QMainWindow):
 
     def select_table(self, number):
         try:
+            self.check_access()
             table = self.service.tables.find_one({"_id": number})
             if not table:
                 QMessageBox.warning(self, "Masa", "Masa bulunamadı. Masaları yenileyin.")
@@ -167,6 +207,7 @@ class DashboardWindow(QMainWindow):
             if table["session_id"] is None:
                 if not confirm(self, "Masa işlemi", f"Masa {number} açılsın mı?"):
                     return
+                self.check_access()
                 if not self.service.open_table(number):
                     QMessageBox.information(self, "Masa değişti", "Masanın güncel durumunu kontrol edin.")
                     return
@@ -175,6 +216,8 @@ class DashboardWindow(QMainWindow):
                 dialog = OrderDialog(self, table)
                 dialog.exec_()
                 dialog.deleteLater()
+        except PermissionError:
+            self.check_session()
         except PyMongoError:
             QMessageBox.warning(self, "Bağlantı hatası", "Masa ve menü verilerini kontrol edin.")
         finally:
@@ -182,6 +225,10 @@ class DashboardWindow(QMainWindow):
 
     def change_page(self):
         selected = self.sender()
+        if selected not in self.pages:
+            return
+        if self.admin and selected == self.btnStaff:
+            self.staff.reload()
         self.stackedWidget.setCurrentWidget(self.pages[selected])
         if selected == self.btnReports:
             self.history.reload()
@@ -193,6 +240,7 @@ class DashboardWindow(QMainWindow):
             button.setChecked(button == selected)
 
     def logout(self):
+        self.session_timer.stop()
         self.login_window.txtUsername.clear()
         self.login_window.txtPassword.clear()
         self.login_window.show()

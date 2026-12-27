@@ -155,9 +155,10 @@ class OrderDialog(QDialog):
 
     def apply_change(self, operation, *args):
         try:
+            self.parent().check_access()
             operation(self.table, *args)
             self.render()
-        except ValueError as error:
+        except (PermissionError, ValueError) as error:
             QMessageBox.warning(self, "Sipariş", str(error))
             self.reject()
         except PyMongoError:
@@ -174,8 +175,9 @@ class OrderDialog(QDialog):
     def close_empty(self):
         if confirm(self, "Masa işlemi", f"Masa {self.table['_id']} kapatılsın mı?"):
             try:
+                self.parent().check_access()
                 if not self.tables.close_empty_table(self.table["_id"], self.table["session_id"]):
                     QMessageBox.warning(self, "Masa değişti", "Masanın durumunu kontrol edin.")
-            except PyMongoError:
+            except (PermissionError, PyMongoError):
                 QMessageBox.warning(self, "Bağlantı hatası", "Masa durumunu yenileyin.")
             self.accept()

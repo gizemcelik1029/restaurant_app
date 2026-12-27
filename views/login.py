@@ -34,17 +34,17 @@ class LoginWindow(QMainWindow):
             return
 
         try:
-            success = self.service.authenticate(username, password)
+            account = self.service.authenticate(username, password)
         except PyMongoError:
             QMessageBox.warning(self, "Bağlantı hatası", "MongoDB erişimini kontrol edin.")
             return
 
         self.txtPassword.clear()
-        if not success:
+        if not account:
             QMessageBox.warning(self, "Giriş başarısız", "Kullanıcı adı veya şifre hatalı.")
             self.txtPassword.setFocus()
             return
 
-        self.dashboard = DashboardWindow(self, username)
+        self.dashboard = DashboardWindow(self, account)
         self.dashboard.show()
         self.hide()

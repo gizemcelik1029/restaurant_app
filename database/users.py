@@ -1,5 +1,8 @@
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
+from pymongo.errors import DuplicateKeyError
+
+ROLES = {"waiter": "Garson", "admin": "Yönetici"}
 
 
 class UserService:
@@ -7,23 +10,67 @@ class UserService:
         self.users = users
         self.hasher = PasswordHasher()
 
-    def create_user(self, username, password):
-        username = username.strip()
-        if not username or not password.strip():
-            raise ValueError("Kullanıcı adı ve şifre boş bırakılamaz.")
-
-        # Aynı kullanıcı adının ikinci kez kaydedilmesini MongoDB engeller.
-        self.users.create_index("username", unique=True)
-        self.users.insert_one({
-            "username": username,
-            "password_hash": self.hasher.hash(password)
-        })
-
     def authenticate(self, username, password):
         user = self.users.find_one({"username": username.strip()})
-        if not user or not isinstance(user.get("password_hash"), str):
-            return False
+        if not user or not user.get("active", True):
+            return None
         try:
-            return self.hasher.verify(user["password_hash"], password)
-        except (VerificationError, InvalidHashError):
-            return False
+            self.hasher.verify(user["password_hash"], password)
+        except (VerificationError, InvalidHashError, KeyError, TypeError):
+            return None
+        return {"_id": user["_id"], "username": user["username"],
+                "role": user.get("role", "waiter"), "version": user.get("version")}
+
+    def setup_admin(self, username, password):
+        username = username.strip()
+        if not username or not password.strip():
+            raise ValueError("Kullanıcı adı ve şifre gerekli.")
+        self.users.create_index("username", unique=True)
+        self.users.create_index("owner", unique=True, sparse=True)
+        if self.users.find_one({"owner": True}):
+            raise ValueError("İlk yönetici zaten tanımlı. Personel ekranını kullanın.")
+        if self.users.find_one({}) is None:
+            self.users.insert_one(dict(username=username, password_hash=self.hasher.hash(password),
+                                       owner=True, active=True, role="admin"))
+            return
+        account = self.authenticate(username, password)
+        if not account:
+            raise ValueError("Mevcut hesabın kullanıcı adı ve şifresini kontrol edin.")
+        self.users.update_one({"_id": account["_id"]},
+                              {"$set": {"role": "admin", "active": True, "owner": True},
+                               "$inc": {"version": 1}})
+
+    def check(self, actor, admin=False):
+        query = {"_id": actor["_id"], "version": actor["version"], "active": {"$ne": False}}
+        if admin:
+            query["role"] = "admin"
+        if not self.users.find_one(query, {"_id": 1}):
+            raise PermissionError("Bu işlem için yetkiniz yok. Oturumunuzu kontrol edin.")
+
+    def staff(self, actor):
+        self.check(actor, admin=True)
+        return list(self.users.find({}, {"password_hash": 0}).sort("username", 1))
+
+    def save(self, actor, name, password, role, active, original=None):
+        self.check(actor, admin=True)
+        name = name.strip()
+        if not name or role not in ROLES:
+            raise ValueError("Kullanıcı adı ve rol gerekli.")
+        if (original is None or password) and not password.strip():
+            raise ValueError("Şifre boş olamaz.")
+        values = dict(username=name, role=role, active=active)
+        if password:
+            values["password_hash"] = self.hasher.hash(password)
+        try:
+            if original is None:
+                self.users.insert_one(values)
+                return
+            if original["_id"] == actor["_id"]:
+                raise ValueError("Kendi hesabınızı bu ekrandan değiştiremezsiniz.")
+            result = self.users.update_one(
+                {"_id": original["_id"], "owner": {"$ne": True}, "version": original.get("version")},
+                {"$set": values, "$inc": {"version": 1}})
+            if not result.matched_count:
+                raise ValueError("Hesap korumalı veya değişmiş. Listeyi yenileyin.")
+        except DuplicateKeyError:
+            raise ValueError("Bu kullanıcı adı zaten kayıtlı.") from None

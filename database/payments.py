@@ -33,11 +33,13 @@ def divide_items(items, quantities):
 
 
 class PaymentService:
-    def __init__(self, database):
+    def __init__(self, database, check_access):
+        self.check_access = check_access
         self.tables = database.tables
         self.payments = database.payments
 
     def collect(self, table, method, people, username, quantities=None):
+        self.check_access()
         if method not in METHODS:
             raise ValueError("Ödeme yöntemini seçin.")
         if not table["session_id"] or not table["items"]:
@@ -80,6 +82,7 @@ class PaymentService:
                 self.tables.update_one({"_id": table["_id"]}, {"$pull": {"pending_receipts": key}})
 
     def for_day(self, day):
+        self.check_access(admin=True)
         self.sync_receipts()
         start = datetime.combine(day, datetime.min.time(), tzinfo=TURKEY)
         query = {"paid_at": {"$gte": start, "$lt": start + timedelta(days=1)}}

@@ -41,9 +41,9 @@ class ProductDialog(QDialog):
 
 
 class MenuPanel(QWidget):
-    def __init__(self, products):
+    def __init__(self, products, admin, check_access):
         super().__init__()
-        self.service = ProductService(products)
+        self.service = ProductService(products, check_access)
         self.products = []
         self.setStyleSheet("""
             QLineEdit, QComboBox, QDoubleSpinBox {
@@ -94,6 +94,8 @@ class MenuPanel(QWidget):
         self.edit = QPushButton("Düzenle")
         self.remove = QPushButton("Sil", objectName="remove")
         bottom.addWidget(self.status, 1)
+        for button in (add, self.edit, self.remove):
+            button.setVisible(admin)
         bottom.addWidget(self.edit)
         bottom.addWidget(self.remove)
         layout.addLayout(bottom)
@@ -152,7 +154,7 @@ class MenuPanel(QWidget):
             try:
                 self.service.save(dialog.name.text(), dialog.category.currentText(),
                                   round(dialog.price.value() * 100), product)
-            except ValueError as error:
+            except (PermissionError, ValueError) as error:
                 QMessageBox.warning(self, "Ürün kaydı", str(error))
                 continue
             except PyMongoError:
@@ -168,7 +170,7 @@ class MenuPanel(QWidget):
         if product and confirm(self, "Ürün sil", f"{product['name']} menüden silinsin mi?"):
             try:
                 self.service.delete(product)
-            except ValueError as error:
+            except (PermissionError, ValueError) as error:
                 QMessageBox.warning(self, "Ürün sil", str(error))
             except PyMongoError:
                 QMessageBox.warning(self, "Bağlantı hatası", "Silme işlemi doğrulanamadı.")

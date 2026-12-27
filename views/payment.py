@@ -130,9 +130,9 @@ class PaymentDialog(QDialog):
             return
         try:
             self.service.collect(self.table, method, self.people.value(), self.username, self.quantities())
-        except ValueError as error:
+        except (PermissionError, ValueError) as error:
             QMessageBox.warning(self, "Adisyon", str(error))
-        except PyMongoError:
+        except (PermissionError, PyMongoError):
             QMessageBox.warning(self, "Bağlantı hatası",
                                 "Kayıt doğrulanamadı. Tekrar tahsilat yapmadan önce "
                                 "Raporlar bölümünü yenileyip masayı kontrol edin.")
@@ -187,7 +187,7 @@ class PaymentHistory(QWidget):
         self.history.setRowCount(0)
         try:
             receipts = self.service.for_day(self.date.date().toPyDate())
-        except PyMongoError:
+        except (PermissionError, PyMongoError):
             self.summary.setText("Ödemeler yüklenemedi. Bağlantıyı kontrol edip yenileyin.")
             return
         self.receipts = receipts
