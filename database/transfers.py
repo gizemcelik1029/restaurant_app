@@ -1,3 +1,4 @@
+from database.activity import event
 from bson import ObjectId
 
 
@@ -22,7 +23,8 @@ def snapshot(table):
 
 
 class TransferService:
-    def __init__(self, tables, check_access):
+    def __init__(self, tables, check_access, username):
+        self.username = username
         self.tables = tables
         self.check_access = check_access
 
@@ -36,7 +38,9 @@ class TransferService:
             raise ValueError("Birleştirmek için kaynak masada ürün olmalı.")
 
         # Önce kaynak masayı ayır. Uygulama kapanırsa işlem bu kayıtla sürdürülür.
-        operation = {"id": ObjectId(), "target": snapshot(target),
+        entry = event(source["_id"], source["session_id"], self.username,
+                      "Masa birleştirildi" if merge else "Masa taşındı", target=target["_id"])
+        operation = {"id": ObjectId(), "entry": entry, "target": snapshot(target),
                      "target_assigned": "first_waiter" in target}
         result = self.tables.update_one(snapshot(source),
             {"$set": {"outgoing": operation}, "$inc": {"revision": 1}})
@@ -65,6 +69,8 @@ class TransferService:
             {"_id": target["_id"], "incoming.id": key}, {"_id": 1})
         changes = {"$unset": {"outgoing": ""}}
         if applied:
+            if "entry" in operation:
+                changes["$push"] = {"pending_activity": operation["entry"]}
             changes["$set"] = {"session_id": None, "items": []}
             changes["$unset"].update(opened_at="", first_waiter="")
         self.tables.update_one({"_id": source["_id"], "outgoing.id": key}, changes)

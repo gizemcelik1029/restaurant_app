@@ -1,3 +1,4 @@
+from database.activity import event
 from copy import deepcopy
 
 
@@ -57,7 +58,8 @@ class OrderService:
             if note:
                 line["note"] = note
             items.append(line)
-        self.save(table, items)
+        self.save(table, items, "Ürün eklendi", product=product["name"],
+                  quantity=quantity, amount=quantity * product["price_kurus"], note=note)
 
     def set_note(self, table, row, note):
         if not 0 <= row < len(table["items"]):
@@ -68,13 +70,21 @@ class OrderService:
             items[row]["note"] = note
         else:
             items[row].pop("note", None)
-        self.save(table, items)
+        if items != table["items"]:
+            self.save(table, items, "Not değişti", product=items[row]["name"],
+                      note=note or "Not silindi")
 
-    def set_quantity(self, table, row, quantity):
+    def set_quantity(self, table, row, quantity, reason=""):
         if quantity < 0 or not 0 <= row < len(table["items"]):
             raise ValueError("Geçerli bir ürün ve adet seçin.")
         items = deepcopy(table["items"])
         item = items[row]
+        delta = quantity - item["quantity"]
+        if not delta:
+            return
+        reason = reason.strip()
+        if delta < 0 and not 1 <= len(reason) <= 160:
+            raise ValueError("İptal nedeni girin (en fazla 160 karakter).")
         if quantity > item["quantity"]:
             product = self.products.find_one({"_id": item["product_id"]})
             if not product or not product.get("available", True):
@@ -85,9 +95,13 @@ class OrderService:
             items.pop(row)
         else:
             items[row]["quantity"] = quantity
-        self.save(table, items)
+        action = "Ürün iptali" if delta < 0 else "Ürün eklendi"
+        self.save(table, items, action, product=item["name"], quantity=abs(delta),
+                  amount=abs(delta) * item["price_kurus"], reason=reason if delta < 0 else "",
+                  note=item.get("note", ""))
 
-    def save(self, table, items):
+    def save(self, table, items, action, **details):
+        entry = event(table["_id"], table["session_id"], self.username, action, **details)
         if table["session_id"] is None:
             raise ValueError("Masa kapalı.")
         # İki personelin birbirinin değişikliklerini ezmesini engelle.
@@ -98,7 +112,7 @@ class OrderService:
         result = self.tables.update_one(
             {"_id": table["_id"], "incoming": None, "outgoing": None,
              "revision": table.get("revision"), "session_id": table["session_id"], "items": table["items"]},
-            {"$set": changes, "$inc": {"revision": 1}},
+            {"$push": {"pending_activity": entry}, "$set": changes, "$inc": {"revision": 1}},
         )
         if not result.matched_count:
             raise ValueError("Adisyon değişti. Masayı yeniden açıp kontrol edin.")

@@ -1,4 +1,5 @@
 from views.payment import PaymentDialog
+from views.activity import cancel_reason
 from views.transfer import TransferDialog
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
@@ -82,7 +83,7 @@ class OrderDialog(QDialog):
         right.addWidget(self.bill)
         actions = QHBoxLayout()
         self.controls = []
-        for label, delta in [("− 1", -1), ("+ 1", 1), ("Ürünü çıkar", 0)]:
+        for label, delta in [("− 1", -1), ("+ 1", 1), ("Satırı iptal et", 0)]:
             button = QPushButton(label)
             button.clicked.connect(lambda checked, step=delta: self.change(step))
             self.controls.append(button)
@@ -182,9 +183,12 @@ class OrderDialog(QDialog):
             return
         item = self.table["items"][row]
         count = item["quantity"] + delta if delta else 0
-        if not count and not confirm(self, "Ürün çıkar", f"{item['name']} adisyondan çıkarılsın mı?"):
-            return
-        self.apply_change(self.orders.set_quantity, row, count)
+        reason = ""
+        if count < item["quantity"]:
+            reason = cancel_reason(self, item, item["quantity"] - count)
+            if not reason:
+                return
+        self.apply_change(self.orders.set_quantity, row, count, reason)
         if count:
             self.bill.selectRow(row)
 

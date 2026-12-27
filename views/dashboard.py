@@ -3,6 +3,8 @@ from database.payments import PaymentService, TURKEY
 from views.payment import PaymentHistory
 from pathlib import Path
 from views.staff import StaffPanel
+from views.activity import ActivityPanel
+from database.activity import sync_activity
 from PyQt5.QtCore import QTimer
 from PyQt5.QtWidgets import QApplication
 
@@ -54,6 +56,12 @@ class DashboardWindow(QMainWindow):
             self.sidebarLayout.insertWidget(self.sidebarLayout.indexOf(self.btnReports) + 1, self.btnStaff)
             self.pages[self.btnReports] = self.pageReports
             self.pages[self.btnStaff] = self.staff
+            self.activity = ActivityPanel(login_window.database.tables, self.check_access)
+            self.stackedWidget.addWidget(self.activity)
+            self.btnActivity = QPushButton("İşlem Geçmişi")
+            self.btnActivity.setCheckable(True)
+            self.sidebarLayout.insertWidget(self.sidebarLayout.indexOf(self.btnStaff) + 1, self.btnActivity)
+            self.pages[self.btnActivity] = self.activity
         for button in self.pages:
             button.clicked.connect(self.change_page)
         self.btnLogout.clicked.connect(self.logout)
@@ -95,9 +103,9 @@ class DashboardWindow(QMainWindow):
             self.logout()
 
     def setup_tables(self):
-        self.service = TableService(self.login_window.database.tables)
+        self.service = TableService(self.login_window.database.tables, self.username)
         self.tables_ready = False
-        self.transfers = TransferService(self.service.tables, self.check_access)
+        self.transfers = TransferService(self.service.tables, self.check_access, self.username)
         self.table_data = {}
         self.table_buttons = {}
         self.infoTables.setText("Bir masayı açmak veya boş adisyonu kapatmak için seçin.")
@@ -142,6 +150,7 @@ class DashboardWindow(QMainWindow):
                 self.service.initialize()
                 self.tables_ready = True
             self.transfers.recover()
+            sync_activity(self.service.tables)
             data = self.service.list_tables()
         except PyMongoError:
             data = []
@@ -261,6 +270,8 @@ class DashboardWindow(QMainWindow):
             return
         if self.admin and selected == self.btnStaff:
             self.staff.reload()
+        if self.admin and selected == self.btnActivity:
+            self.activity.reload()
         self.stackedWidget.setCurrentWidget(self.pages[selected])
         if selected == self.btnReports:
             self.history.reload()

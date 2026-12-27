@@ -1,3 +1,4 @@
+from database.activity import event
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
@@ -71,8 +72,11 @@ class PaymentService:
             "paid_at": datetime.now(timezone.utc),
         }
 
+        entry = event(table["_id"], table["session_id"], username,
+                      "Kısmi ödeme" if remaining else "Hesap kapandı",
+                      amount=total, method=method, discount=discount, receipt=receipt["_id"])
         # Fişi ve kalan ürünleri tek işlemde kaydet. Son ödeme masayı kapatır.
-        changes = {"$inc": {"revision": 1}, "$push": {"pending_receipts": receipt},
+        changes = {"$inc": {"revision": 1}, "$push": {"pending_receipts": receipt, "pending_activity": entry},
                    "$set": {"items": remaining, "last_payment": receipt["_id"]}}
         if not remaining:
             changes["$set"]["session_id"] = None
