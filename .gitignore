@@ -16,3 +16,7 @@ __pycache__/
 # Operating system files
 Thumbs.db
 .DS_Store
+
+# Generated receipts and sales reports
+Adisyon_Masa_*.pdf
+Satis_*.xlsx
