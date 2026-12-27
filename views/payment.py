@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from PyQt5.QtCore import QDate, QLocale, Qt
 from PyQt5.QtWidgets import (
-    QAbstractItemView, QComboBox, QDateEdit, QDialog, QFormLayout, QHBoxLayout,
+    QAbstractItemView, QComboBox, QDateEdit, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
     QHeaderView, QLabel, QMessageBox, QPushButton, QSpinBox, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -169,14 +169,21 @@ class PaymentHistory(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Ödeme geçmişi"))
+        self.start = QDateEdit()
+        self.end = QDateEdit()
+        today = QDate(datetime.now(TURKEY).date())
+        for label, field in [("Başlangıç", self.start), ("Bitiş", self.end)]:
+            field.setLocale(QLocale(QLocale.Turkish))
+            field.setCalendarPopup(True)
+            field.setDisplayFormat("dd.MM.yyyy")
+            field.setMaximumDate(QDate(9999, 12, 30))
+            field.setDate(today)
+            row.addWidget(QLabel(label))
+            row.addWidget(field)
         row.addStretch()
-        self.date = QDateEdit()
-        self.date.setLocale(QLocale(QLocale.Turkish))
-        self.date.setCalendarPopup(True)
-        self.date.setDisplayFormat("dd.MM.yyyy")
-        self.date.setDate(QDate(datetime.now(TURKEY).date()))
-        row.addWidget(self.date)
+        reset = QPushButton("Bugün")
+        reset.clicked.connect(self.today)
+        row.addWidget(reset)
         refresh = QPushButton("Yenile")
         row.addWidget(refresh)
         self.charts = QPushButton("Satış grafikleri")
@@ -186,8 +193,9 @@ class PaymentHistory(QWidget):
         self.summary = QLabel()
         layout.addWidget(self.summary)
         self.history = QTableWidget(0, 6)
-        self.history.setHorizontalHeaderLabels(["Saat", "Masa", "Yöntem", "Kişi", "Personel", "Tutar"])
+        self.history.setHorizontalHeaderLabels(["Tarih ve saat", "Masa", "Yöntem", "Kişi", "Ödemeyi alan", "Tutar"])
         self.history.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.history.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.history.verticalHeader().hide()
         self.history.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.history.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -203,10 +211,49 @@ class PaymentHistory(QWidget):
         self.details.clicked.connect(lambda: self.show_receipt(self.history.currentRow()))
         self.history.itemSelectionChanged.connect(
             lambda: self.details.setEnabled(bool(self.history.selectedItems())))
+        self.excel = QPushButton("Excel’e aktar")
+        self.excel.setEnabled(False)
+        self.excel.clicked.connect(self.export)
+        footer.addWidget(self.excel)
         footer.addWidget(self.details)
         layout.addLayout(footer)
         refresh.clicked.connect(self.reload)
-        self.date.dateChanged.connect(self.reload)
+        self.start.dateChanged.connect(self.reload)
+        self.end.dateChanged.connect(self.reload)
+
+    def today(self):
+        date = QDate(datetime.now(TURKEY).date())
+        for field in (self.start, self.end):
+            field.blockSignals(True)
+            field.setDate(date)
+            field.blockSignals(False)
+        self.reload()
+
+    def export(self):
+        dialog = QFileDialog(self, "Satış raporunu kaydet")
+        dialog.setAcceptMode(QFileDialog.AcceptSave)
+        dialog.setNameFilter("Excel (*.xlsx)")
+        dialog.setDefaultSuffix("xlsx")
+        dialog.selectFile(f"Satis_{self.start.text()}_{self.end.text()}.xlsx")
+        if not dialog.exec_():
+            return
+        path = dialog.selectedFiles()[0]
+        if not path.lower().endswith(".xlsx"):
+            QMessageBox.warning(self, "Excel", "Dosya adı .xlsx ile bitmeli.")
+            return
+        try:
+            self.service.check_access(admin=True)
+            from views.excel import export_excel
+            export_excel(path, self.receipts)
+        except ImportError as error:
+            import sys
+            QMessageBox.warning(self, "Excel", f"Excel modülü yüklenemedi.\n{error}\n\nPython yolu\n{sys.executable}")
+        except (PermissionError, PyMongoError):
+            QMessageBox.warning(self, "Excel", "Yetkinizi ve bağlantınızı kontrol edin.")
+        except (OSError, ValueError):
+            QMessageBox.warning(self, "Excel", "Dosya kaydedilemedi. Başka bir konum deneyin.")
+        else:
+            QMessageBox.information(self, "Excel", f"Rapor kaydedildi.\n{path}")
 
     def show_receipt(self, row, column=0):
         if not 0 <= row < self.history.rowCount():
@@ -222,18 +269,25 @@ class PaymentHistory(QWidget):
 
     def show_charts(self):
         from views.charts import SalesCharts
-        dialog = SalesCharts(self, self.date.text(), self.receipts)
+        dialog = SalesCharts(self, self.start.text() + " – " + self.end.text(), self.receipts)
         dialog.exec_()
         dialog.deleteLater()
 
     def reload(self):
+        self.receipts = []
+        self.excel.setEnabled(False)
+        self.details.setEnabled(False)
         self.charts.setEnabled(False)
         self.history.setRowCount(0)
         try:
-            receipts = self.service.for_day(self.date.date().toPyDate())
+            receipts = self.service.for_range(self.start.date().toPyDate(), self.end.date().toPyDate())
+        except ValueError as error:
+            self.summary.setText(str(error))
+            return
         except (PermissionError, PyMongoError):
             self.summary.setText("Ödemeler yüklenemedi. Bağlantıyı kontrol edip yenileyin.")
             return
+        self.excel.setEnabled(bool(receipts))
         self.receipts = receipts
         self.charts.setEnabled(bool(receipts))
         totals = Counter()
@@ -243,7 +297,7 @@ class PaymentHistory(QWidget):
             paid_at = receipt["paid_at"]
             if paid_at.tzinfo is None:
                 paid_at = paid_at.replace(tzinfo=timezone.utc)
-            values = [paid_at.astimezone(TURKEY).strftime("%H:%M"), str(receipt["table_number"]),
+            values = [paid_at.astimezone(TURKEY).strftime(" %d.%m.%Y  %H:%M "), str(receipt["table_number"]),
                       receipt["method"], str(len(receipt["shares_kurus"])),
                       receipt["cashier"], money(receipt["total_kurus"])]
             self.history.insertRow(row)
@@ -253,3 +307,4 @@ class PaymentHistory(QWidget):
                 self.history.setItem(row, col, item)
         self.summary.setText(f"{len(receipts)} ödeme     •     Nakit {money(totals['Nakit'])}"
                              f"     •     Kart {money(totals['Kart'])}     •     İndirim {money(discounts)}     •     Ciro {money(sum(totals.values()))}")
+

@@ -67,6 +67,7 @@ class PaymentService:
             "shares_kurus": split_bill(total, people),
             "method": method,
             "cashier": username,
+            "first_waiter": table.get("first_waiter"),
             "paid_at": datetime.now(timezone.utc),
         }
 
@@ -75,7 +76,7 @@ class PaymentService:
                    "$set": {"items": remaining, "last_payment": receipt["_id"]}}
         if not remaining:
             changes["$set"]["session_id"] = None
-            changes["$unset"] = {"opened_at": ""}
+            changes["$unset"] = {"opened_at": "", "first_waiter": ""}
         result = self.tables.update_one(
             {"_id": table["_id"], "incoming": None, "outgoing": None,
              "revision": table.get("revision"), "session_id": table["session_id"],
@@ -95,8 +96,15 @@ class PaymentService:
                 self.tables.update_one({"_id": table["_id"]}, {"$pull": {"pending_receipts": key}})
 
     def for_day(self, day):
+        return self.for_range(day, day)
+
+    def for_range(self, first, last):
+        if first > last:
+            raise ValueError("Başlangıç tarihi bitiş tarihinden sonra olamaz.")
         self.check_access(admin=True)
         self.sync_receipts()
-        start = datetime.combine(day, datetime.min.time(), tzinfo=TURKEY)
-        query = {"paid_at": {"$gte": start, "$lt": start + timedelta(days=1)}}
+        start = datetime.combine(first, datetime.min.time(), tzinfo=TURKEY)
+        end = datetime.combine(last, datetime.min.time(), tzinfo=TURKEY) + timedelta(days=1)
+        query = {"paid_at": {"$gte": start, "$lt": end}}
         return list(self.payments.find(query).sort("paid_at", -1))
+

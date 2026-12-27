@@ -44,7 +44,8 @@ def receipt_html(receipt):
     <tr><td style="color:white;font-size:16pt"><b>Kütahya Sofrası</b></td>
     <td align="right" style="color:white;font-size:13pt">Masa {receipt['table_number']}</td></tr></table>
     <p style="color:#08777a"><b>Ödeme adisyonu</b> &nbsp; • &nbsp; {date}</p>
-    <p>Personel &nbsp; <b>{escape(receipt['cashier'])}</b> &nbsp; &nbsp;
+    <p>İlk siparişi alan &nbsp; <b>{escape(receipt.get('first_waiter') or 'Kayıt yok')}</b><br>
+    Ödemeyi alan &nbsp; <b>{escape(receipt['cashier'])}</b> &nbsp; &nbsp;
     Ödeme yöntemi &nbsp; <b>{escape(receipt['method'])}</b></p>
     <table width="100%" cellspacing="0" cellpadding="7">
     <thead><tr bgcolor="#d7eceb"><th width="40%" align="left">Ürün</th>
@@ -123,3 +124,4 @@ class ReceiptDialog(QDialog):
             QMessageBox.warning(self, "Adisyon", "PDF kaydedilemedi. Dosyayı kapatıp başka bir konum deneyin.")
         else:
             QMessageBox.information(self, "Adisyon", f"PDF kaydedildi.\n{path}")
+
