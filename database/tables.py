@@ -22,7 +22,7 @@ class TableService:
     def open_table(self, number):
         result = self.tables.update_one(
             {"_id": number, "incoming": None, "outgoing": None, "session_id": None, "items": []},
-            {"$inc": {"revision": 1}, "$set": {"session_id": ObjectId()}, "$currentDate": {"opened_at": True}},
+            {"$inc": {"revision": 1}, "$unset": {"first_waiter": ""}, "$set": {"session_id": ObjectId()}, "$currentDate": {"opened_at": True}},
         )
         return result.modified_count == 1
 
@@ -32,6 +32,7 @@ class TableService:
             return False
         result = self.tables.update_one(
             {"_id": number, "incoming": None, "outgoing": None, "session_id": session_id, "items": []},
-            {"$inc": {"revision": 1}, "$set": {"session_id": None}, "$unset": {"opened_at": ""}},
+            {"$inc": {"revision": 1}, "$set": {"session_id": None}, "$unset": {"opened_at": "", "first_waiter": ""}},
         )
         return result.modified_count == 1
+

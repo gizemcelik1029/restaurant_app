@@ -19,7 +19,7 @@ class OrderDialog(QDialog):
         self.table = table
         self.tables = parent.service
         db = parent.login_window.database
-        self.orders = OrderService(db.tables, db.products)
+        self.orders = OrderService(db.tables, db.products, parent.username)
         self.products = list(db.products.find({"available": {"$ne": False}}).sort("name_key", 1))
         self.setWindowTitle(f"Masa {table['_id']} • Sipariş ve adisyon")
         self.resize(940, 530)
@@ -228,3 +228,4 @@ class OrderDialog(QDialog):
             except (PermissionError, PyMongoError):
                 QMessageBox.warning(self, "Bağlantı hatası", "Masa durumunu yenileyin.")
             self.accept()
+

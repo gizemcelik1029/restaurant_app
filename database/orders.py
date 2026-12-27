@@ -25,7 +25,8 @@ def item_label(item):
 
 
 class OrderService:
-    def __init__(self, tables, products):
+    def __init__(self, tables, products, username):
+        self.username = username
         self.tables = tables
         self.products = products
 
@@ -90,12 +91,17 @@ class OrderService:
         if table["session_id"] is None:
             raise ValueError("Masa kapalı.")
         # İki personelin birbirinin değişikliklerini ezmesini engelle.
+        changes = {"items": items}
+        # İlk ürünü ve sorumlusunu aynı anda kaydet. Eski adisyonlara isim tahmin etme.
+        if "first_waiter" not in table and (table["items"] or items):
+            changes["first_waiter"] = None if table["items"] else self.username
         result = self.tables.update_one(
             {"_id": table["_id"], "incoming": None, "outgoing": None,
              "revision": table.get("revision"), "session_id": table["session_id"], "items": table["items"]},
-            {"$set": {"items": items}, "$inc": {"revision": 1}},
+            {"$set": changes, "$inc": {"revision": 1}},
         )
         if not result.matched_count:
             raise ValueError("Adisyon değişti. Masayı yeniden açıp kontrol edin.")
-        table["items"] = items
+        table.update(changes)
         table["revision"] = table.get("revision", 0) + 1
+

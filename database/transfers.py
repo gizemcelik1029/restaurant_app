@@ -36,7 +36,8 @@ class TransferService:
             raise ValueError("Birleştirmek için kaynak masada ürün olmalı.")
 
         # Önce kaynak masayı ayır. Uygulama kapanırsa işlem bu kayıtla sürdürülür.
-        operation = {"id": ObjectId(), "target": snapshot(target)}
+        operation = {"id": ObjectId(), "target": snapshot(target),
+                     "target_assigned": "first_waiter" in target}
         result = self.tables.update_one(snapshot(source),
             {"$set": {"outgoing": operation}, "$inc": {"revision": 1}})
         if not result.matched_count:
@@ -52,6 +53,10 @@ class TransferService:
             "items": combine_items(target["items"], source["items"]),
             "incoming": lock,
         }
+        # Boş hedefe sorumluyu taşı. Kendi siparişi bulunan hedefin sorumlusu kalır.
+        if not target["items"] and not operation.get("target_assigned"):
+            if source["items"] or "first_waiter" in source:
+                values["first_waiter"] = source.get("first_waiter")
         if not target["session_id"]:
             values.update(session_id=source["session_id"], opened_at=source["opened_at"])
         # Yalnızca onay ekranında görülen hedef hâlâ aynıysa uygula.
@@ -61,7 +66,7 @@ class TransferService:
         changes = {"$unset": {"outgoing": ""}}
         if applied:
             changes["$set"] = {"session_id": None, "items": []}
-            changes["$unset"]["opened_at"] = ""
+            changes["$unset"].update(opened_at="", first_waiter="")
         self.tables.update_one({"_id": source["_id"], "outgoing.id": key}, changes)
         if applied:
             self.tables.update_one({"_id": target["_id"], "incoming.id": key},
@@ -76,3 +81,4 @@ class TransferService:
             if not self.tables.find_one({"_id": lock["source"], "outgoing.id": lock["id"]}):
                 self.tables.update_one({"_id": target["_id"], "incoming.id": lock["id"]},
                                        {"$unset": {"incoming": ""}})
+

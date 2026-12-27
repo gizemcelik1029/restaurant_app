@@ -175,6 +175,7 @@ class DashboardWindow(QMainWindow):
                 status += "\n" + money(total_kurus(table["items"]))
             button = self.table_buttons[number]
             button.setEnabled(True)
+            button.setToolTip("")
             button.setText(f"Masa {number}\n{status}")
             button.setStyleSheet(
                 f"QPushButton {{background: {bg}; color: {ink}; border: 1px solid {ink};"
@@ -198,7 +199,14 @@ class DashboardWindow(QMainWindow):
             minutes = max(0, int((now - opened).total_seconds() // 60))
             hours, rest = divmod(minutes, 60)
             duration = f"{hours} sa {rest} dk" if hours else f"{rest} dk"
-            text = f"Masa {number}\nDolu • {duration}"
+            button = self.table_buttons[number]
+            waiter = table.get("first_waiter")
+            if not waiter:
+                waiter = "Kayıt yok" if table["items"] or "first_waiter" in table else "Sipariş bekleniyor"
+            button.setToolTip(waiter)
+            label = button.fontMetrics().elidedText(waiter, Qt.ElideRight, max(110, button.width() - 20))
+            label = label.replace("&", "&&")
+            text = f"Masa {number}\n{label}\nDolu • {duration}"
             if table["items"]:
                 text += "\n" + money(total_kurus(table["items"]))
             self.table_buttons[number].setText(text)
@@ -270,3 +278,4 @@ class DashboardWindow(QMainWindow):
         self.login_window.show()
         self.login_window.txtUsername.setFocus()
         self.close()
+
