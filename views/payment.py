@@ -12,6 +12,7 @@ from pymongo.errors import PyMongoError
 from database.orders import item_label, money, total_kurus
 from database.payments import METHODS, TURKEY, discount_kurus, split_bill
 from views.dialogs import confirm
+from views.receipt import ReceiptDialog
 
 
 STYLE = """
@@ -191,9 +192,33 @@ class PaymentHistory(QWidget):
         self.history.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.history.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.history.setShowGrid(False)
+        self.history.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.history.cellDoubleClicked.connect(self.show_receipt)
         layout.addWidget(self.history)
+        footer = QHBoxLayout()
+        footer.addWidget(QLabel("Ayrıntılar için bir ödemeye çift tıklayın."))
+        footer.addStretch()
+        self.details = QPushButton("Ödeme ayrıntıları", objectName="collect")
+        self.details.setEnabled(False)
+        self.details.clicked.connect(lambda: self.show_receipt(self.history.currentRow()))
+        self.history.itemSelectionChanged.connect(
+            lambda: self.details.setEnabled(bool(self.history.selectedItems())))
+        footer.addWidget(self.details)
+        layout.addLayout(footer)
         refresh.clicked.connect(self.reload)
         self.date.dateChanged.connect(self.reload)
+
+    def show_receipt(self, row, column=0):
+        if not 0 <= row < self.history.rowCount():
+            return
+        try:
+            self.service.check_access(admin=True)
+        except (PermissionError, PyMongoError):
+            QMessageBox.warning(self, "Raporlar", "Yetkinizi ve bağlantınızı kontrol edin.")
+            return
+        dialog = ReceiptDialog(self, self.receipts[row])
+        dialog.exec_()
+        dialog.deleteLater()
 
     def show_charts(self):
         from views.charts import SalesCharts
