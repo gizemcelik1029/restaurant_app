@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import QHeaderView, QMainWindow
 from PyQt5.QtWidgets import QGridLayout, QMessageBox, QPushButton, QSizePolicy
 from pymongo.errors import PyMongoError
 from database.tables import TableService
+from database.transfers import TransferService
 from views.dialogs import confirm
 from views.menu import MenuPanel
 from views.order import OrderDialog
@@ -96,6 +97,7 @@ class DashboardWindow(QMainWindow):
     def setup_tables(self):
         self.service = TableService(self.login_window.database.tables)
         self.tables_ready = False
+        self.transfers = TransferService(self.service.tables, self.check_access)
         self.table_data = {}
         self.table_buttons = {}
         self.infoTables.setText("Bir masayı açmak veya boş adisyonu kapatmak için seçin.")
@@ -139,6 +141,7 @@ class DashboardWindow(QMainWindow):
             if not self.tables_ready:
                 self.service.initialize()
                 self.tables_ready = True
+            self.transfers.recover()
             data = self.service.list_tables()
         except PyMongoError:
             data = []
@@ -221,7 +224,7 @@ class DashboardWindow(QMainWindow):
     def select_table(self, number):
         try:
             self.check_access()
-            table = self.service.tables.find_one({"_id": number})
+            table = self.service.tables.find_one({"_id": number, "incoming": None, "outgoing": None})
             if not table:
                 QMessageBox.warning(self, "Masa", "Masa bulunamadı. Masaları yenileyin.")
                 return
@@ -232,7 +235,7 @@ class DashboardWindow(QMainWindow):
                 if not self.service.open_table(number):
                     QMessageBox.information(self, "Masa değişti", "Masanın güncel durumunu kontrol edin.")
                     return
-                table = self.service.tables.find_one({"_id": number})
+                table = self.service.tables.find_one({"_id": number, "incoming": None, "outgoing": None})
             if table and table["session_id"] is not None:
                 dialog = OrderDialog(self, table)
                 dialog.exec_()

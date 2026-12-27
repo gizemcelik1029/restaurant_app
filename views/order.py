@@ -1,4 +1,5 @@
 from views.payment import PaymentDialog
+from views.transfer import TransferDialog
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -93,6 +94,9 @@ class OrderDialog(QDialog):
         self.pay.clicked.connect(self.open_payment)
         row.addWidget(self.close_table)
         row.addWidget(self.pay)
+        self.move = QPushButton("Masa işlemleri")
+        self.move.clicked.connect(self.transfer)
+        row.addWidget(self.move)
         row.addWidget(back)
         right.addLayout(row)
         for button in self.findChildren(QPushButton):
@@ -164,6 +168,18 @@ class OrderDialog(QDialog):
         except PyMongoError:
             QMessageBox.warning(self, "Bağlantı hatası", "Kaydı kontrol etmek için masayı tekrar açın.")
             self.reject()
+
+    def transfer(self):
+        try:
+            self.parent().check_access()
+            targets = self.tables.list_tables()
+        except (PermissionError, PyMongoError):
+            QMessageBox.warning(self, "Masa işlemi", "Yetkinizi ve bağlantınızı kontrol edin.")
+            return
+        dialog = TransferDialog(self, targets)
+        if dialog.exec_() == QDialog.Accepted:
+            self.accept()
+        dialog.deleteLater()
 
     def open_payment(self):
         dashboard = self.parent()
