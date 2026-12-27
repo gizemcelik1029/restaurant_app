@@ -59,13 +59,14 @@ class PaymentService:
         }
 
         # Fişi ve kalan ürünleri tek işlemde kaydet. Son ödeme masayı kapatır.
-        changes = {"$push": {"pending_receipts": receipt},
+        changes = {"$inc": {"revision": 1}, "$push": {"pending_receipts": receipt},
                    "$set": {"items": remaining, "last_payment": receipt["_id"]}}
         if not remaining:
             changes["$set"]["session_id"] = None
             changes["$unset"] = {"opened_at": ""}
         result = self.tables.update_one(
-            {"_id": table["_id"], "session_id": table["session_id"],
+            {"_id": table["_id"], "incoming": None, "outgoing": None,
+             "revision": table.get("revision"), "session_id": table["session_id"],
              "items": table["items"], "last_payment": table.get("last_payment")},
             changes,
         )

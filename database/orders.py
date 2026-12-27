@@ -62,9 +62,11 @@ class OrderService:
             raise ValueError("Masa kapalı.")
         # İki personelin birbirinin değişikliklerini ezmesini engelle.
         result = self.tables.update_one(
-            {"_id": table["_id"], "session_id": table["session_id"], "items": table["items"]},
-            {"$set": {"items": items}},
+            {"_id": table["_id"], "incoming": None, "outgoing": None,
+             "revision": table.get("revision"), "session_id": table["session_id"], "items": table["items"]},
+            {"$set": {"items": items}, "$inc": {"revision": 1}},
         )
         if not result.matched_count:
             raise ValueError("Adisyon değişti. Masayı yeniden açıp kontrol edin.")
         table["items"] = items
+        table["revision"] = table.get("revision", 0) + 1

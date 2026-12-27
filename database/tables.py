@@ -17,12 +17,12 @@ class TableService:
             )
 
     def list_tables(self):
-        return list(self.tables.find({"_id": {"$in": list(self.numbers)}}).sort("_id", 1))
+        return list(self.tables.find({"incoming": None, "outgoing": None, "_id": {"$in": list(self.numbers)}}).sort("_id", 1))
 
     def open_table(self, number):
         result = self.tables.update_one(
-            {"_id": number, "session_id": None, "items": []},
-            {"$set": {"session_id": ObjectId()}, "$currentDate": {"opened_at": True}},
+            {"_id": number, "incoming": None, "outgoing": None, "session_id": None, "items": []},
+            {"$inc": {"revision": 1}, "$set": {"session_id": ObjectId()}, "$currentDate": {"opened_at": True}},
         )
         return result.modified_count == 1
 
@@ -31,7 +31,7 @@ class TableService:
         if session_id is None:
             return False
         result = self.tables.update_one(
-            {"_id": number, "session_id": session_id, "items": []},
-            {"$set": {"session_id": None}, "$unset": {"opened_at": ""}},
+            {"_id": number, "incoming": None, "outgoing": None, "session_id": session_id, "items": []},
+            {"$inc": {"revision": 1}, "$set": {"session_id": None}, "$unset": {"opened_at": ""}},
         )
         return result.modified_count == 1
