@@ -73,6 +73,9 @@ class DashboardWindow(QMainWindow):
         self.session_timer = QTimer(self)
         self.session_timer.timeout.connect(self.check_session)
         self.session_timer.start(15000)
+        self.duration_timer = QTimer(self)
+        self.duration_timer.timeout.connect(self.update_durations)
+        self.duration_timer.start(30000)
 
     def check_access(self, admin=False):
         self.login_window.service.check(self.account, admin)
@@ -141,6 +144,7 @@ class DashboardWindow(QMainWindow):
             data = []
 
         if len(data) != len(self.table_buttons):
+            self.table_data = {}
             self.tables_ready = False
             self.tblOrders.setRowCount(0)
             self.lblHint.setText("Siparişler yüklenemedi.")
@@ -171,13 +175,30 @@ class DashboardWindow(QMainWindow):
             button.setText(f"Masa {number}\n{status}")
             button.setStyleSheet(
                 f"QPushButton {{background: {bg}; color: {ink}; border: 1px solid {ink};"
-                "font-size: 18px; font-weight: bold; text-align: center; border-radius: 12px;}"
+                "font-size: 16px; padding: 3px; font-weight: bold; text-align: center; border-radius: 12px;}"
                 f"QPushButton:hover {{border: 3px solid {ink};}}"
             )
+        self.update_durations()
         free = len(data) - busy
         self.valueBusy.setText(str(busy))
         self.valueFree.setText(str(free))
         self.infoTables.setText(f"{free} boş   •   {busy} dolu     |     İşlem yapmak için bir masa seçin.")
+
+    def update_durations(self):
+        now = datetime.now(timezone.utc)
+        for number, table in self.table_data.items():
+            if not table.get("session_id") or not table.get("opened_at"):
+                continue
+            opened = table["opened_at"]
+            if opened.tzinfo is None:
+                opened = opened.replace(tzinfo=timezone.utc)
+            minutes = max(0, int((now - opened).total_seconds() // 60))
+            hours, rest = divmod(minutes, 60)
+            duration = f"{hours} sa {rest} dk" if hours else f"{rest} dk"
+            text = f"Masa {number}\nDolu • {duration}"
+            if table["items"]:
+                text += "\n" + money(total_kurus(table["items"]))
+            self.table_buttons[number].setText(text)
 
     def show_orders(self, data):
         orders = [table for table in data if table["items"]]
