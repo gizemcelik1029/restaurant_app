@@ -33,7 +33,7 @@ if __name__ == "__main__":
     database = Database()
 
     if database.check_connection():
-        print("MangoDB bağlantısı başarılı.")
+        print("MongoDB bağlantısı başarılı.")
         print("Veritabanı:", database.db.name)
 
     database.close_connection()

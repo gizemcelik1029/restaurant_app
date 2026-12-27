@@ -11,9 +11,9 @@ class SalesCharts(QDialog):
     def __init__(self, parent, date, receipts):
         super().__init__(parent)
         self.setWindowTitle(f"Satış grafikleri • {date}")
-        self.resize(910, 450)
+        self.resize(910, 500)
         layout = QVBoxLayout(self)
-        figure = Figure(figsize=(9, 4.5), layout="constrained")
+        figure = Figure(figsize=(9, 5), layout="constrained")
         layout.addWidget(FigureCanvasQTAgg(figure))
         revenue = Counter()
         quantities = Counter()
@@ -29,7 +29,7 @@ class SalesCharts(QDialog):
                  colors=["#08777A", "#17365D"], wedgeprops={"width": .32})
         left.text(0, 0, money(sum(revenue.values())), ha="center", va="center", weight="bold")
         left.legend([f"{m}   {money(revenue[m])}" for m in methods],
-                    loc="upper center", bbox_to_anchor=(.5, 0), frameon=False)
+                    loc="upper center", bbox_to_anchor=(.5, .035), frameon=False)
         right.set_title("En çok satılan ürünler (adet)", color="#17365D", weight="bold", pad=18)
         top = quantities.most_common(6)
         names = [name if len(name) <= 24 else name[:23] + "…" for name, _ in top]
