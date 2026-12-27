@@ -25,26 +25,32 @@ class LoginWindow(QMainWindow):
         QApplication.instance().aboutToQuit.connect(self.database.close_connection)
         self.btnLogin.clicked.connect(self.login)
         self.txtPassword.returnPressed.connect(self.login)
+        self.txtPassword.setFocus()
 
     def login(self):
-        username = self.txtUsername.text().strip()
         password = self.txtPassword.text()
-        if not username or not password.strip():
-            QMessageBox.warning(self, "Uyarı", "Kullanıcı adı ve şifre boş bırakılamaz.")
+        if not password.strip():
+            QMessageBox.warning(self, "Uyarı", "Lütfen personel şifrenizi girin.")
             return
 
         try:
-            account = self.service.authenticate(username, password)
+            account = self.service.authenticate(password)
+        except ValueError as error:
+            QMessageBox.warning(self, "Giriş yapılamadı", str(error))
+            return
         except PyMongoError:
             QMessageBox.warning(self, "Bağlantı hatası", "MongoDB erişimini kontrol edin.")
             return
 
-        self.txtPassword.clear()
+        finally:
+            self.txtPassword.clear()
+            self.txtPassword.setFocus()
         if not account:
-            QMessageBox.warning(self, "Giriş başarısız", "Kullanıcı adı veya şifre hatalı.")
+            QMessageBox.warning(self, "Giriş başarısız", "Şifre hatalı veya hesap aktif değil.")
             self.txtPassword.setFocus()
             return
 
         self.dashboard = DashboardWindow(self, account)
         self.dashboard.show()
         self.hide()
+

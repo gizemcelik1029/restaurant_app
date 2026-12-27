@@ -273,9 +273,9 @@ class DashboardWindow(QMainWindow):
 
     def logout(self):
         self.session_timer.stop()
-        self.login_window.txtUsername.clear()
+        self.duration_timer.stop()
         self.login_window.txtPassword.clear()
         self.login_window.show()
-        self.login_window.txtUsername.setFocus()
+        self.login_window.txtPassword.setFocus()
         self.close()
 

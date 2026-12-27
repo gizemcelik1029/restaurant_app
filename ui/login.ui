@@ -43,7 +43,7 @@ QLabel#lblSubtitle {
     font-size: 16px;
 }
 
-QLabel#lblUsername, QLabel#lblPassword {
+QLabel#lblPassword {
     color: #17365D;
     font-family: &quot;Segoe UI&quot;;
     font-size: 14px;
@@ -108,7 +108,7 @@ QLabel#lblSubtitle {
     font-size: 16px;
 }
 
-QLabel#lblUsername, QLabel#lblPassword {
+QLabel#lblPassword {
     color: #17365D;
     font-family: &quot;Segoe UI&quot;;
     font-size: 14px;
@@ -201,51 +201,25 @@ QPushButton#btnLogin:pressed {
      <set>Qt::AlignCenter</set>
     </property>
    </widget>
-   <widget class="QLabel" name="lblUsername">
-    <property name="geometry">
-     <rect>
-      <x>430</x>
-      <y>195</y>
-      <width>105</width>
-      <height>45</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>Kullanıcı Adı</string>
-    </property>
-   </widget>
    <widget class="QLabel" name="lblPassword">
     <property name="geometry">
      <rect>
-      <x>430</x>
-      <y>260</y>
-      <width>105</width>
-      <height>45</height>
+      <x>480</x>
+      <y>201</y>
+      <width>340</width>
+      <height>29</height>
      </rect>
     </property>
     <property name="text">
-     <string>Şifre</string>
-    </property>
-   </widget>
-   <widget class="QLineEdit" name="txtUsername">
-    <property name="geometry">
-     <rect>
-      <x>540</x>
-      <y>195</y>
-      <width>320</width>
-      <height>45</height>
-     </rect>
-    </property>
-    <property name="placeholderText">
-     <string>Kullanıcı adınızı giriniz</string>
+     <string>Personel şifresi</string>
     </property>
    </widget>
    <widget class="QLineEdit" name="txtPassword">
     <property name="geometry">
      <rect>
-      <x>540</x>
-      <y>260</y>
-      <width>320</width>
+      <x>480</x>
+      <y>237</y>
+      <width>340</width>
       <height>45</height>
      </rect>
     </property>
@@ -260,7 +234,7 @@ QPushButton#btnLogin:pressed {
     <property name="geometry">
      <rect>
       <x>480</x>
-      <y>360</y>
+      <y>310</y>
       <width>340</width>
       <height>45</height>
      </rect>
@@ -274,3 +248,4 @@ QPushButton#btnLogin:pressed {
  <resources/>
  <connections/>
 </ui>
+

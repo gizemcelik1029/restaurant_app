@@ -10,14 +10,23 @@ class UserService:
         self.users = users
         self.hasher = PasswordHasher()
 
-    def authenticate(self, username, password):
-        user = self.users.find_one({"username": username.strip()})
-        if not user or not user.get("active", True):
-            return None
+    def password_matches(self, user, password):
         try:
-            self.hasher.verify(user["password_hash"], password)
+            return self.hasher.verify(user["password_hash"], password)
         except (VerificationError, InvalidHashError, KeyError, TypeError):
+            return False
+
+    def authenticate(self, password):
+        if not password.strip():
             return None
+        # Eski hesaplarda şifre ortaksa yanlış kişiye oturum açma.
+        matches = [user for user in self.users.find({})
+                   if self.password_matches(user, password)]
+        if len(matches) > 1:
+            raise ValueError("Bu şifre birden fazla hesaba ait. Yöneticiye başvurun.")
+        if not matches or not matches[0].get("active", True):
+            return None
+        user = matches[0]
         return {"_id": user["_id"], "username": user["username"],
                 "role": user.get("role", "waiter"), "version": user.get("version")}
 
@@ -33,8 +42,8 @@ class UserService:
             self.users.insert_one(dict(username=username, password_hash=self.hasher.hash(password),
                                        owner=True, active=True, role="admin"))
             return
-        account = self.authenticate(username, password)
-        if not account:
+        account = self.authenticate(password)
+        if not account or account["username"] != username:
             raise ValueError("Mevcut hesabın kullanıcı adı ve şifresini kontrol edin.")
         self.users.update_one({"_id": account["_id"]},
                               {"$set": {"role": "admin", "active": True, "owner": True},
@@ -60,6 +69,11 @@ class UserService:
             raise ValueError("Şifre boş olamaz.")
         values = dict(username=name, role=role, active=active)
         if password:
+            # Pasif hesaplar da dahil. Aynı kişinin mevcut şifresi hariç tutulur.
+            query = {} if original is None else {"_id": {"$ne": original["_id"]}}
+            for user in self.users.find(query, {"password_hash": 1}):
+                if self.password_matches(user, password):
+                    raise ValueError("Bu şifre kullanılamıyor. Farklı bir şifre seçin.")
             values["password_hash"] = self.hasher.hash(password)
         try:
             if original is None:
@@ -74,3 +88,4 @@ class UserService:
                 raise ValueError("Hesap korumalı veya değişmiş. Listeyi yenileyin.")
         except DuplicateKeyError:
             raise ValueError("Bu kullanıcı adı zaten kayıtlı.") from None
+
