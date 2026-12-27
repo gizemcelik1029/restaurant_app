@@ -11,12 +11,26 @@ def money(amount):
     return f"{formatted},{kurus:02d} TL"
 
 
+def clean_note(note):
+    note = " ".join(note.split())
+    if len(note) > 100:
+        raise ValueError("Sipariş notu en fazla 100 karakter olabilir.")
+    return note
+
+
+def item_label(item):
+    if item.get("note"):
+        return item["name"] + "\n• " + item["note"]
+    return item["name"]
+
+
 class OrderService:
     def __init__(self, tables, products):
         self.tables = tables
         self.products = products
 
-    def add(self, table, product, quantity):
+    def add(self, table, product, quantity, note=''):
+        note = clean_note(note)
         if quantity < 1:
             raise ValueError("Adet en az 1 olmalı.")
         current = self.products.find_one({"_id": product["_id"]})
@@ -30,14 +44,29 @@ class OrderService:
         for item in items:
             if (item["product_id"] == product["_id"]
                     and item["price_kurus"] == product["price_kurus"]
-                    and item["name"] == product["name"]):
+                    and item["name"] == product["name"]
+                    and item.get("note", "") == note):
                 item["quantity"] += quantity
                 break
         else:
-            items.append({
+            line = {
                 "product_id": product["_id"], "name": product["name"],
                 "price_kurus": product["price_kurus"], "quantity": quantity,
-            })
+            }
+            if note:
+                line["note"] = note
+            items.append(line)
+        self.save(table, items)
+
+    def set_note(self, table, row, note):
+        if not 0 <= row < len(table["items"]):
+            raise ValueError("Bir ürün seçin.")
+        items = deepcopy(table["items"])
+        note = clean_note(note)
+        if note:
+            items[row]["note"] = note
+        else:
+            items[row].pop("note", None)
         self.save(table, items)
 
     def set_quantity(self, table, row, quantity):

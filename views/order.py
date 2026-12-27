@@ -2,13 +2,13 @@ from views.payment import PaymentDialog
 from views.transfer import TransferDialog
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
-    QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QAbstractItemView, QDialog, QInputDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QListWidget, QMessageBox, QPushButton, QSpinBox, QTableWidget,
     QTableWidgetItem, QVBoxLayout,
 )
 from pymongo.errors import PyMongoError
 
-from database.orders import OrderService, money, total_kurus
+from database.orders import OrderService, item_label, money, total_kurus
 from database.products import normalize
 from views.dialogs import confirm
 
@@ -60,6 +60,11 @@ class OrderDialog(QDialog):
         self.add = QPushButton("Ekle")
         left.addWidget(self.search)
         left.addWidget(self.menu)
+        self.note = QLineEdit()
+        self.note.setPlaceholderText("Sipariş notu (isteğe bağlı)")
+        self.note.setMaxLength(100)
+        self.note.setClearButtonEnabled(True)
+        left.addWidget(self.note)
         row = QHBoxLayout()
         row.addWidget(self.quantity, 1)
         row.addWidget(self.add)
@@ -82,6 +87,10 @@ class OrderDialog(QDialog):
             button.clicked.connect(lambda checked, step=delta: self.change(step))
             self.controls.append(button)
             actions.addWidget(button)
+        edit_note = QPushButton("Notu düzenle")
+        edit_note.clicked.connect(self.edit_note)
+        self.controls.append(edit_note)
+        actions.addWidget(edit_note)
         right.addLayout(actions)
         self.total = QLabel()
         self.total.setProperty("heading", True)
@@ -127,8 +136,12 @@ class OrderDialog(QDialog):
         for row, item in enumerate(items):
             self.bill.insertRow(row)
             price, qty = item["price_kurus"], item["quantity"]
-            for col, value in enumerate([item["name"], money(price), str(qty), money(price * qty)]):
-                self.bill.setItem(row, col, QTableWidgetItem(value))
+            for col, value in enumerate([item_label(item), money(price), str(qty), money(price * qty)]):
+                cell = QTableWidgetItem(value)
+                cell.setToolTip(value)
+                self.bill.setItem(row, col, cell)
+            self.bill.resizeRowToContents(row)
+            self.bill.setRowHeight(row, max(38, self.bill.rowHeight(row)))
         self.total.setText("Toplam   " + money(total_kurus(items)))
         self.close_table.setEnabled(not items)
         self.close_table.setVisible(not items)
@@ -142,8 +155,26 @@ class OrderDialog(QDialog):
     def add_item(self):
         row = self.menu.currentRow()
         if 0 <= row < len(self.visible_products):
-            self.apply_change(self.orders.add, self.visible_products[row], self.quantity.value())
+            self.apply_change(self.orders.add, self.visible_products[row], self.quantity.value(), self.note.text())
+            self.note.clear()
             self.quantity.setValue(1)
+
+    def edit_note(self):
+        row = self.bill.currentRow()
+        if row < 0:
+            return
+        item = self.table["items"][row]
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle("Sipariş notu")
+        dialog.setLabelText(f"{item['quantity']} adet • {item['name']} (silmek için boş bırakın)")
+        dialog.setTextValue(item.get("note", ""))
+        dialog.findChild(QLineEdit).setMaxLength(100)
+        dialog.setOkButtonText("Kaydet")
+        dialog.setCancelButtonText("Vazgeç")
+        if dialog.exec_() == QDialog.Accepted:
+            self.apply_change(self.orders.set_note, row, dialog.textValue())
+            self.bill.selectRow(row)
+        dialog.deleteLater()
 
     def change(self, delta):
         row = self.bill.currentRow()
