@@ -20,6 +20,8 @@ class OrderService:
         if quantity < 1:
             raise ValueError("Adet en az 1 olmalı.")
         current = self.products.find_one({"_id": product["_id"]})
+        if not current or not current.get("available", True):
+            raise ValueError("Bu ürün artık satışta değil.")
         if current != product:
             raise ValueError("Menü değişti. Adisyonu yeniden açın.")
 
@@ -42,6 +44,13 @@ class OrderService:
         if quantity < 0 or not 0 <= row < len(table["items"]):
             raise ValueError("Geçerli bir ürün ve adet seçin.")
         items = deepcopy(table["items"])
+        item = items[row]
+        if quantity > item["quantity"]:
+            product = self.products.find_one({"_id": item["product_id"]})
+            if not product or not product.get("available", True):
+                raise ValueError("Tükenen ürünün adedi artırılamaz.")
+            if product["price_kurus"] != item["price_kurus"]:
+                raise ValueError("Fiyat değişti. Yeni porsiyonu menüden ekleyin.")
         if quantity == 0:
             items.pop(row)
         else:

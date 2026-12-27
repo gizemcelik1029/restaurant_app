@@ -1,6 +1,6 @@
 from PyQt5.QtCore import Qt, QLocale
 from PyQt5.QtWidgets import (
-    QAbstractItemView, QComboBox, QDialog, QDoubleSpinBox, QFormLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -32,6 +32,9 @@ class ProductDialog(QDialog):
         form.addRow("Ürün adı", self.name)
         form.addRow("Kategori", self.category)
         form.addRow("Fiyat", self.price)
+        self.available = QCheckBox("Satışta")
+        self.available.setChecked(product.get("available", True) if product else True)
+        form.addRow("Durum", self.available)
         cancel = QPushButton("Vazgeç")
         save = QPushButton("Kaydet")
         save.setDefault(True)
@@ -78,8 +81,8 @@ class MenuPanel(QWidget):
         top.addWidget(add)
         layout.addLayout(top)
 
-        self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Ürün adı", "Kategori", "Fiyat"])
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["Ürün adı", "Kategori", "Fiyat", "Durum"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(42)
@@ -134,6 +137,8 @@ class MenuPanel(QWidget):
             self.table.setItem(row, 1, QTableWidgetItem(product["category"]))
             lira, kurus = divmod(product["price_kurus"], 100)
             self.table.setItem(row, 2, QTableWidgetItem(f"{lira},{kurus:02d} TL"))
+            status = "Satışta" if product.get("available", True) else "Tükendi"
+            self.table.setItem(row, 3, QTableWidgetItem(status))
         count = self.table.rowCount()
         self.status.setText(f"{count} ürün" if count else
                             "Eşleşme bulunamadı." if self.products else "İlk ürününüzü ekleyin.")
@@ -153,7 +158,7 @@ class MenuPanel(QWidget):
         while dialog.exec_() == QDialog.Accepted:
             try:
                 self.service.save(dialog.name.text(), dialog.category.currentText(),
-                                  round(dialog.price.value() * 100), product)
+                                  round(dialog.price.value() * 100), product, dialog.available.isChecked())
             except (PermissionError, ValueError) as error:
                 QMessageBox.warning(self, "Ürün kaydı", str(error))
                 continue

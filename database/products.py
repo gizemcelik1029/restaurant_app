@@ -16,7 +16,7 @@ class ProductService:
         self.products.create_index("name_key", unique=True, sparse=True)
         return list(self.products.find().sort("name_key", 1))
 
-    def save(self, name, category, price_kurus, original=None):
+    def save(self, name, category, price_kurus, original=None, available=True):
         self.check_access(admin=True)
         name = " ".join(name.split())
         if not name:
@@ -26,7 +26,7 @@ class ProductService:
         if price_kurus <= 0:
             raise ValueError("Fiyat sıfırdan büyük olmalı.")
         values = dict(name=name, name_key=normalize(name), category=category,
-                      price_kurus=price_kurus)
+                      price_kurus=price_kurus, available=available)
         try:
             if original is None:
                 self.products.insert_one(values)

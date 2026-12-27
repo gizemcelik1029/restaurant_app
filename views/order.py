@@ -19,7 +19,7 @@ class OrderDialog(QDialog):
         self.tables = parent.service
         db = parent.login_window.database
         self.orders = OrderService(db.tables, db.products)
-        self.products = list(db.products.find().sort("name_key", 1))
+        self.products = list(db.products.find({"available": {"$ne": False}}).sort("name_key", 1))
         self.setWindowTitle(f"Masa {table['_id']} • Sipariş ve adisyon")
         self.resize(940, 530)
         self.setStyleSheet("""
@@ -114,7 +114,7 @@ class OrderDialog(QDialog):
             self.menu.addItem(f"{product['name']}   ·   {money(product['price_kurus'])}")
         self.add.setEnabled(False)
         if not self.visible_products:
-            self.menu.addItem("Eşleşme yok" if self.products else "Menü Yönetimi’nden ürün ekleyin.")
+            self.menu.addItem("Eşleşme yok" if self.products else "Satışta ürün bulunmuyor.")
             self.menu.item(0).setFlags(Qt.NoItemFlags)
 
     def render(self):
