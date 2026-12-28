@@ -8,7 +8,7 @@ Görsel Programlama dersi için geliştirdiğim bu masaüstü uygulamasında, K�
 
 [Ekran görüntüleri](#ekran-görüntüleri) · [Kurulum](#kurulum) · [Örnek sipariş](#örnek-sipariş) · [Veritabanı](#veritabanı)
 
-[Türkçe proje raporunu aç (PDF)](docs/Kutahya_Sofrasi_Rapor.pdf)
+[Türkçe proje raporunu aç (PDF)](docs/Kutahya_Sofrasi_Teslim.pdf)
 
 ## Kullanıcılar ve yetkiler
 
